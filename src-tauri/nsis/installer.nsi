@@ -79,7 +79,7 @@ Var OldMainBinaryName
 Var PortableMode
 
 Name "${PRODUCTNAME}"
-BrandingText "${COPYRIGHT}"
+BrandingText "${PRODUCTNAME}  •  v${VERSION}"
 OutFile "${OUTFILE}"
 
 ; We don't actually use this value as default install path,
@@ -142,8 +142,15 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 ; Installer header image
 !if "${HEADERIMAGE}" != ""
   !define MUI_HEADERIMAGE
+  !define MUI_HEADERIMAGE_RIGHT
   !define MUI_HEADERIMAGE_BITMAP  "${HEADERIMAGE}"
 !endif
+
+; Professional Sayro Welcome & Finish copy
+!define MUI_WELCOMEPAGE_TITLE "Welcome to ${PRODUCTNAME}"
+!define MUI_WELCOMEPAGE_TEXT "Thank you for choosing ${PRODUCTNAME} — your fast, private, offline AI voice-to-text assistant.$\r$\n$\r$\nFeatures included:$\r$\n  •  100% offline speech recognition (GPU accelerated)$\r$\n  •  Smart lists, filler removal & voice punctuation$\r$\n  •  Developer Mode for code, filenames & CLI commands$\r$\n  •  Sleek floating overlay & smooth audio chimes$\r$\n$\r$\nClick Next to begin setup."
+!define MUI_FINISHPAGE_TITLE "${PRODUCTNAME} is ready to use"
+!define MUI_FINISHPAGE_TEXT "${PRODUCTNAME} has been installed on your computer.$\r$\n$\r$\nOn first launch, choose an offline speech model (Parakeet TDT 0.6B v3 is recommended) and press your global shortcut to start dictating anywhere."
 
 ; Define registry key to store installer language
 !define MUI_LANGDLL_REGISTRY_ROOT "HKCU"
