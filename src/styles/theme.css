@@ -15,10 +15,10 @@
   --light-color-logo-primary: #4f46e5;
   --light-color-logo-stroke: #1e1b4b;
 
-  --dark-color-text: #f4f6fa;
-  --dark-color-background: #0d0f14;
-  --dark-color-surface: #151821;
-  --dark-color-logo-primary: #818cf8;
+  --dark-color-text: #f2f4f8;
+  --dark-color-background: #0b0c0f;
+  --dark-color-surface: #13151a;
+  --dark-color-logo-primary: #8b7cf6;
 
   /* Status colors. Each has a -wash tint below. */
   --light-color-warning: #d97706;
@@ -125,9 +125,9 @@
     var(--dark-color-surface)
   );
 
-  /* Primary interactive brand accent (refined indigo). */
-  --color-background-ui: #4f46e5;
-  --color-mid-gray: #8b92a5;
+  /* Primary interactive brand accent (calm muted violet). */
+  --color-background-ui: #6e5ff0;
+  --color-mid-gray: #8b90a0;
 
   /* Active palette — defaults to light, follows OS or `data-theme`. */
   --color-text: var(--light-color-text);
@@ -152,15 +152,15 @@
   --color-error-wash: var(--light-color-error-wash);
 
   /* Grey steps: secondary text, hints/icons, control edges, dividers, hover fill. */
-  --color-ink-2: color-mix(in srgb, var(--color-text) 64%, transparent);
+  --color-ink-2: color-mix(in srgb, var(--color-text) 62%, transparent);
   --color-ink-3: var(--color-mid-gray);
   --color-line-strong: color-mix(
     in srgb,
-    var(--color-mid-gray) 52%,
+    var(--color-mid-gray) 34%,
     transparent
   );
-  --color-line: color-mix(in srgb, var(--color-mid-gray) 18%, transparent);
-  --color-wash: color-mix(in srgb, var(--color-mid-gray) 10%, transparent);
+  --color-line: color-mix(in srgb, var(--color-mid-gray) 14%, transparent);
+  --color-wash: color-mix(in srgb, var(--color-mid-gray) 9%, transparent);
   /* Edge of a picked card or option. */
   --color-plum-pick: color-mix(in srgb, var(--color-plum) 55%, transparent);
   /* Far end of a capture slot's breathing edge (KeySlot). */

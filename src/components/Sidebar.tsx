@@ -1,8 +1,15 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Cog, FlaskConical, History, Info, Sparkles, Cpu } from "lucide-react";
+import {
+  Cog,
+  FlaskConical,
+  History,
+  Info,
+  SlidersHorizontal,
+  Sparkles,
+  Cpu,
+} from "lucide-react";
 import HandyTextLogo from "./icons/HandyTextLogo";
-import HandyHand from "./icons/HandyHand";
 import { useSettings } from "../hooks/useSettings";
 import {
   GeneralSettings,
@@ -34,7 +41,7 @@ interface SectionConfig {
 export const SECTIONS_CONFIG = {
   general: {
     labelKey: "sidebar.general",
-    icon: HandyHand,
+    icon: SlidersHorizontal,
     component: GeneralSettings,
     enabled: () => true,
   },
@@ -93,11 +100,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .map(([id, config]) => ({ id: id as SidebarSection, ...config }));
 
   return (
-    <aside className="flex flex-col w-48 shrink-0 h-full bg-surface border-e border-line px-3 py-4 select-none">
+    <aside className="flex flex-col w-[196px] shrink-0 h-full bg-surface border-e border-line px-3 py-4 select-none">
       <div className="px-2 pb-4 mb-2 border-b border-line flex items-center">
         <HandyTextLogo width={132} />
       </div>
-      <nav className="flex flex-col w-full gap-1 flex-1 overflow-y-auto">
+      <nav className="flex flex-col w-full gap-0.5 flex-1 overflow-y-auto">
         {availableSections.map((section) => {
           const Icon = section.icon;
           const isActive = activeSection === section.id;
@@ -107,17 +114,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={section.id}
               type="button"
               onClick={() => onSectionChange(section.id)}
-              className={`group flex gap-2.5 items-center px-2.5 py-2 w-full rounded-lg text-start cursor-pointer transition-all duration-150 ${
+              className={`group flex gap-2.5 items-center px-2.5 py-[7px] w-full rounded-lg text-start cursor-pointer transition-colors duration-150 ${
                 isActive
-                  ? "bg-logo-primary/14 text-text font-medium shadow-[inset_0_0_0_1px_var(--color-line)]"
-                  : "text-ink-2 hover:text-text hover:bg-wash"
+                  ? "bg-wash text-text font-medium"
+                  : "text-ink-2 hover:text-text hover:bg-wash/60"
               }`}
             >
               <Icon
-                width={18}
-                height={18}
-                size={18}
-                strokeWidth={1.8}
+                width={16}
+                height={16}
+                size={16}
+                strokeWidth={1.75}
                 className={`shrink-0 transition-colors duration-150 ${
                   isActive
                     ? "text-logo-primary"
@@ -125,7 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               />
               <span
-                className="text-[13.5px] leading-none truncate"
+                className="text-[13px] leading-none truncate"
                 title={t(section.labelKey)}
               >
                 {t(section.labelKey)}
