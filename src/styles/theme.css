@@ -1,0 +1,297 @@
+/* Sayro Design Tokens: every color the app uses comes from here.
+ * Inspired by Wispr Flow, Linear, Raycast, and Apple desktop aesthetics:
+ * deep charcoal surfaces, crisp soft-white ink, subtle hairline borders,
+ * and a restrained indigo-blue accent paired with clean semantic status colors.
+ *
+ * Tokens using color-mix() need a precomputed copy in the @supports block at
+ * the end; `bun run check:color-fallbacks` verifies it.
+ */
+
+:root {
+  /* Palette source of truth (light/dark pairs). */
+  --light-color-text: #0f1117;
+  --light-color-background: #f6f7f9;
+  --light-color-surface: #ffffff;
+  --light-color-logo-primary: #4f46e5;
+  --light-color-logo-stroke: #1e1b4b;
+
+  --dark-color-text: #f4f6fa;
+  --dark-color-background: #0d0f14;
+  --dark-color-surface: #151821;
+  --dark-color-logo-primary: #818cf8;
+
+  /* Status colors. Each has a -wash tint below. */
+  --light-color-warning: #d97706;
+  --light-color-error: #dc2626;
+  --dark-color-warning: #fbbf24;
+  --dark-color-error: #f87171;
+
+  /* Success (clean emerald). */
+  --light-color-moss: #059669;
+  --dark-color-moss: #34d399;
+
+  /* Plum: ink for keycaps and picked items. */
+  --light-color-plum: var(--light-color-logo-stroke);
+  --dark-color-plum: var(--dark-color-text);
+
+  /* Demo's drawn app window. */
+  --light-color-demo-window: var(--light-color-surface);
+  --dark-color-demo-window: color-mix(
+    in srgb,
+    #fff 4%,
+    var(--dark-color-surface)
+  );
+
+  /* Demo's laptop: lid, base gradient and wallpaper. */
+  --light-color-demo-lid: #181a20;
+  --dark-color-demo-lid: #090a0e;
+  --light-color-demo-alu-hi: #eceef2;
+  --dark-color-demo-alu-hi: #555966;
+  --light-color-demo-alu-lo: #cfd3dc;
+  --dark-color-demo-alu-lo: #383c47;
+  --light-demo-wallpaper:
+    radial-gradient(
+      110% 80% at 90% 105%,
+      color-mix(in srgb, var(--light-color-logo-primary) 28%, #f6f7f9) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 80% at 5% -5%,
+      color-mix(in srgb, #60a5fa 26%, #f6f7f9) 0%,
+      transparent 62%
+    ),
+    color-mix(in srgb, #e0e7ff 50%, #f6f7f9);
+  --dark-demo-wallpaper:
+    radial-gradient(
+      110% 80% at 90% 105%,
+      color-mix(in srgb, var(--dark-color-logo-primary) 22%, #0d0f14) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 80% at 5% -5%,
+      color-mix(in srgb, #38bdf8 18%, #0d0f14) 0%,
+      transparent 62%
+    ),
+    #11131a;
+
+  /* Wordmark. */
+  --light-color-wordmark: var(--light-color-logo-primary);
+  --light-color-wordmark-stroke: var(--light-color-logo-stroke);
+  --dark-color-wordmark: var(--dark-color-logo-primary);
+  --dark-color-wordmark-stroke: var(--dark-color-text);
+
+  /* Mascot outline and face. */
+  --light-color-mascot-line: var(--light-color-logo-stroke);
+  --dark-color-mascot-line: var(--dark-color-background);
+
+  /* Demo's recording pill ring and shadow. */
+  --light-demo-pill-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-background-ui) 16%, transparent),
+    0 12px 30px -10px rgba(15, 17, 23, 0.28);
+  --dark-demo-pill-shadow:
+    0 0 0 1px
+      color-mix(in srgb, var(--dark-color-logo-primary) 24%, transparent),
+    0 12px 32px -8px rgba(0, 0, 0, 0.65);
+
+  /* Status tints for the box behind a status color. */
+  --light-color-moss-wash: color-mix(
+    in srgb,
+    var(--light-color-moss) 11%,
+    var(--light-color-surface)
+  );
+  --dark-color-moss-wash: color-mix(
+    in srgb,
+    var(--dark-color-moss) 14%,
+    var(--dark-color-surface)
+  );
+  --light-color-warning-wash: color-mix(
+    in srgb,
+    var(--light-color-warning) 11%,
+    var(--light-color-surface)
+  );
+  --dark-color-warning-wash: color-mix(
+    in srgb,
+    var(--dark-color-warning) 14%,
+    var(--dark-color-surface)
+  );
+  --light-color-error-wash: color-mix(
+    in srgb,
+    var(--light-color-error) 10%,
+    var(--light-color-surface)
+  );
+  --dark-color-error-wash: color-mix(
+    in srgb,
+    var(--dark-color-error) 14%,
+    var(--dark-color-surface)
+  );
+
+  /* Primary interactive brand accent (refined indigo). */
+  --color-background-ui: #4f46e5;
+  --color-mid-gray: #8b92a5;
+
+  /* Active palette — defaults to light, follows OS or `data-theme`. */
+  --color-text: var(--light-color-text);
+  --color-background: var(--light-color-background);
+  --color-surface: var(--light-color-surface);
+  --color-logo-primary: var(--light-color-logo-primary);
+  --color-warning: var(--light-color-warning);
+  --color-error: var(--light-color-error);
+  --color-moss: var(--light-color-moss);
+  --color-plum: var(--light-color-plum);
+  --demo-pill-shadow: var(--light-demo-pill-shadow);
+  --color-demo-window: var(--light-color-demo-window);
+  --color-demo-lid: var(--light-color-demo-lid);
+  --color-demo-alu-hi: var(--light-color-demo-alu-hi);
+  --color-demo-alu-lo: var(--light-color-demo-alu-lo);
+  --demo-wallpaper: var(--light-demo-wallpaper);
+  --color-wordmark: var(--light-color-wordmark);
+  --color-wordmark-stroke: var(--light-color-wordmark-stroke);
+  --color-mascot-line: var(--light-color-mascot-line);
+  --color-moss-wash: var(--light-color-moss-wash);
+  --color-warning-wash: var(--light-color-warning-wash);
+  --color-error-wash: var(--light-color-error-wash);
+
+  /* Grey steps: secondary text, hints/icons, control edges, dividers, hover fill. */
+  --color-ink-2: color-mix(in srgb, var(--color-text) 64%, transparent);
+  --color-ink-3: var(--color-mid-gray);
+  --color-line-strong: color-mix(
+    in srgb,
+    var(--color-mid-gray) 52%,
+    transparent
+  );
+  --color-line: color-mix(in srgb, var(--color-mid-gray) 18%, transparent);
+  --color-wash: color-mix(in srgb, var(--color-mid-gray) 10%, transparent);
+  /* Edge of a picked card or option. */
+  --color-plum-pick: color-mix(in srgb, var(--color-plum) 55%, transparent);
+  /* Far end of a capture slot's breathing edge (KeySlot). */
+  --color-plum-faint: color-mix(in srgb, var(--color-plum) 22%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-text: var(--dark-color-text);
+    --color-background: var(--dark-color-background);
+    --color-surface: var(--dark-color-surface);
+    --color-logo-primary: var(--dark-color-logo-primary);
+    --color-warning: var(--dark-color-warning);
+    --color-error: var(--dark-color-error);
+    --color-moss: var(--dark-color-moss);
+    --color-plum: var(--dark-color-plum);
+    --demo-pill-shadow: var(--dark-demo-pill-shadow);
+    --color-demo-window: var(--dark-color-demo-window);
+    --color-demo-lid: var(--dark-color-demo-lid);
+    --color-demo-alu-hi: var(--dark-color-demo-alu-hi);
+    --color-demo-alu-lo: var(--dark-color-demo-alu-lo);
+    --demo-wallpaper: var(--dark-demo-wallpaper);
+    --color-wordmark: var(--dark-color-wordmark);
+    --color-wordmark-stroke: var(--dark-color-wordmark-stroke);
+    --color-mascot-line: var(--dark-color-mascot-line);
+    --color-moss-wash: var(--dark-color-moss-wash);
+    --color-warning-wash: var(--dark-color-warning-wash);
+    --color-error-wash: var(--dark-color-error-wash);
+  }
+}
+
+:root[data-theme="light"] {
+  --color-text: var(--light-color-text);
+  --color-background: var(--light-color-background);
+  --color-surface: var(--light-color-surface);
+  --color-logo-primary: var(--light-color-logo-primary);
+  --color-warning: var(--light-color-warning);
+  --color-error: var(--light-color-error);
+  --color-moss: var(--light-color-moss);
+  --color-plum: var(--light-color-plum);
+  --demo-pill-shadow: var(--light-demo-pill-shadow);
+  --color-demo-window: var(--light-color-demo-window);
+  --color-demo-lid: var(--light-color-demo-lid);
+  --color-demo-alu-hi: var(--light-color-demo-alu-hi);
+  --color-demo-alu-lo: var(--light-color-demo-alu-lo);
+  --demo-wallpaper: var(--light-demo-wallpaper);
+  --color-wordmark: var(--light-color-wordmark);
+  --color-wordmark-stroke: var(--light-color-wordmark-stroke);
+  --color-mascot-line: var(--light-color-mascot-line);
+  --color-moss-wash: var(--light-color-moss-wash);
+  --color-warning-wash: var(--light-color-warning-wash);
+  --color-error-wash: var(--light-color-error-wash);
+}
+
+:root[data-theme="dark"] {
+  --color-text: var(--dark-color-text);
+  --color-background: var(--dark-color-background);
+  --color-surface: var(--dark-color-surface);
+  --color-logo-primary: var(--dark-color-logo-primary);
+  --color-warning: var(--dark-color-warning);
+  --color-error: var(--dark-color-error);
+  --color-moss: var(--dark-color-moss);
+  --color-plum: var(--dark-color-plum);
+  --demo-pill-shadow: var(--dark-demo-pill-shadow);
+  --color-demo-window: var(--dark-color-demo-window);
+  --color-demo-lid: var(--dark-color-demo-lid);
+  --color-demo-alu-hi: var(--dark-color-demo-alu-hi);
+  --color-demo-alu-lo: var(--dark-color-demo-alu-lo);
+  --demo-wallpaper: var(--dark-demo-wallpaper);
+  --color-wordmark: var(--dark-color-wordmark);
+  --color-wordmark-stroke: var(--dark-color-wordmark-stroke);
+  --color-mascot-line: var(--dark-color-mascot-line);
+  --color-moss-wash: var(--dark-color-moss-wash);
+  --color-warning-wash: var(--dark-color-warning-wash);
+  --color-error-wash: var(--dark-color-error-wash);
+}
+
+/* Precomputed fallbacks for older WebKit without color-mix(). */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  :root {
+    --dark-color-demo-window: #1e212a;
+    --light-demo-wallpaper:
+      radial-gradient(110% 80% at 90% 105%, #c7c5f3 0%, transparent 60%),
+      radial-gradient(90% 80% at 5% -5%, #cfe2f9 0%, transparent 62%), #ebeefc;
+    --dark-demo-wallpaper:
+      radial-gradient(110% 80% at 90% 105%, #272b46 0%, transparent 60%),
+      radial-gradient(90% 80% at 5% -5%, #152e3d 0%, transparent 62%), #11131a;
+    --light-demo-pill-shadow:
+      0 0 0 1px rgba(79, 70, 229, 0.16), 0 12px 30px -10px rgba(15, 17, 23, 0.28);
+    --dark-demo-pill-shadow:
+      0 0 0 1px rgba(129, 140, 248, 0.24), 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+    --light-color-moss-wash: #e4f4ee;
+    --dark-color-moss-wash: #193232;
+    --light-color-warning-wash: #fbf0e4;
+    --dark-color-warning-wash: #352f21;
+    --light-color-error-wash: #fbe9e9;
+    --dark-color-error-wash: #35242c;
+
+    --color-line-strong: rgba(139, 146, 165, 0.52);
+    --color-line: rgba(139, 146, 165, 0.18);
+    --color-wash: rgba(139, 146, 165, 0.1);
+
+    --light-color-ink-2: rgba(15, 17, 23, 0.64);
+    --dark-color-ink-2: rgba(244, 246, 250, 0.64);
+    --light-color-plum-pick: rgba(30, 27, 75, 0.55);
+    --dark-color-plum-pick: rgba(244, 246, 250, 0.55);
+    --light-color-plum-faint: rgba(30, 27, 75, 0.22);
+    --dark-color-plum-faint: rgba(244, 246, 250, 0.22);
+
+    --color-ink-2: var(--light-color-ink-2);
+    --color-plum-pick: var(--light-color-plum-pick);
+    --color-plum-faint: var(--light-color-plum-faint);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-ink-2: var(--dark-color-ink-2);
+      --color-plum-pick: var(--dark-color-plum-pick);
+      --color-plum-faint: var(--dark-color-plum-faint);
+    }
+  }
+
+  :root[data-theme="light"] {
+    --color-ink-2: var(--light-color-ink-2);
+    --color-plum-pick: var(--light-color-plum-pick);
+    --color-plum-faint: var(--light-color-plum-faint);
+  }
+
+  :root[data-theme="dark"] {
+    --color-ink-2: var(--dark-color-ink-2);
+    --color-plum-pick: var(--dark-color-plum-pick);
+    --color-plum-faint: var(--dark-color-plum-faint);
+  }
+}
