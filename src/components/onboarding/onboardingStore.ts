@@ -41,7 +41,7 @@ interface Persisted {
   lessons: { hold: boolean; tap: boolean };
   /** Set when All set's panel jumps back to a screen; continuing returns here. */
   returnTo: OnboardingStep | null;
-  /** Start Handy at login: set on All set, saved when they finish. */
+  /** Start Sayro at login: set on All set, saved when they finish. */
   atLogin: boolean;
 }
 
@@ -57,7 +57,8 @@ interface OnboardingState extends Persisted {
   reset: (preview: boolean) => void;
 }
 
-const STORAGE_KEY = "handy.onboarding";
+const STORAGE_KEY = "sayro.onboarding";
+const LEGACY_STORAGE_KEY = "handy.onboarding";
 
 const fresh = (): Persisted => ({
   step: "welcome",
@@ -80,7 +81,9 @@ const load = (): Persisted => {
   const base = fresh();
   try {
     const saved: unknown = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) ?? "null",
+      localStorage.getItem(STORAGE_KEY) ??
+        localStorage.getItem(LEGACY_STORAGE_KEY) ??
+        "null",
     );
     if (!saved || typeof saved !== "object") return base;
     const fields = saved as Record<string, unknown>;

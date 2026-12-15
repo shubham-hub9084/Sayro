@@ -16,7 +16,8 @@ import { commands, type Theme } from "@/bindings";
  * avoiding a flash of the wrong palette.
  */
 
-export const THEME_STORAGE_KEY = "handy.theme";
+export const THEME_STORAGE_KEY = "sayro.theme";
+const LEGACY_THEME_STORAGE_KEY = "handy.theme";
 
 export const THEME_OPTIONS: Theme[] = ["system", "light", "dark"];
 
@@ -42,7 +43,9 @@ export const applyTheme = (theme: Theme): void => {
 /** Read the last-applied theme for synchronous boot-time application. */
 export const getStoredTheme = (): Theme => {
   try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    const stored =
+      localStorage.getItem(THEME_STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
     if (isTheme(stored)) return stored;
   } catch {
     // ignore

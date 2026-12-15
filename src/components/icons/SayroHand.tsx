@@ -1,4 +1,4 @@
-const HandyHand = ({
+const SayroHand = ({
   width,
   height,
   className,
@@ -16,4 +16,4 @@ const HandyHand = ({
   />
 );
 
-export default HandyHand;
+export default SayroHand;

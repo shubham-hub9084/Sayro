@@ -1,4 +1,4 @@
-const HandyTextLogo = ({
+const SayroTextLogo = ({
   width,
   height,
   className,
@@ -27,4 +27,4 @@ const HandyTextLogo = ({
   );
 };
 
-export default HandyTextLogo;
+export default SayroTextLogo;

@@ -9,7 +9,7 @@ import {
   Sparkles,
   Cpu,
 } from "lucide-react";
-import HandyTextLogo from "./icons/HandyTextLogo";
+import SayroTextLogo from "./icons/SayroTextLogo";
 import { useSettings } from "../hooks/useSettings";
 import {
   GeneralSettings,
@@ -102,7 +102,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="flex flex-col w-[196px] shrink-0 h-full bg-surface border-e border-line px-3 py-4 select-none">
       <div className="px-2 pb-4 mb-2 border-b border-line flex items-center">
-        <HandyTextLogo width={132} />
+        <SayroTextLogo width={132} />
       </div>
       <nav className="flex flex-col w-full gap-0.5 flex-1 overflow-y-auto">
         {availableSections.map((section) => {
