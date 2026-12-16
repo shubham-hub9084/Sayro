@@ -20,7 +20,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("0.10.4");
+        setVersion("0.10.5");
       }
     };
 

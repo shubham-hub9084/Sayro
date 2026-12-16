@@ -97,7 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
-  const [version, setVersion] = useState("0.10.4");
+  const [version, setVersion] = useState("0.10.5");
 
   useEffect(() => {
     getVersion()
