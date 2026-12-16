@@ -20,6 +20,10 @@ import { ApiKeyField } from "../PostProcessingSettingsApi/ApiKeyField";
 import { ModelSelect } from "../PostProcessingSettingsApi/ModelSelect";
 import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePostProcessProviderState";
 import { ShortcutInput } from "../ShortcutInput";
+import { FillerWordRemoval } from "../FillerWordRemoval";
+import { SmartListFormatting } from "../SmartListFormatting";
+import { VoicePunctuation } from "../VoicePunctuation";
+import { CustomWords } from "../CustomWords";
 import { useSettings } from "../../../hooks/useSettings";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
@@ -464,24 +468,63 @@ PostProcessingSettingsPrompts.displayName = "PostProcessingSettingsPrompts";
 
 export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
+  const { getSetting } = useSettings();
+  const postProcessEnabled = getSetting("post_process_enabled") ?? false;
+  const customWordsCount = (getSetting("custom_words") ?? []).length;
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
-      <SettingsGroup title={t("settings.postProcessing.hotkey.title")}>
-        <ShortcutInput
-          shortcutId="transcribe_with_post_process"
-          descriptionMode="tooltip"
-          grouped={true}
-        />
+      <div className="flex flex-col gap-1">
+        <h1 className="text-[26px] font-semibold leading-[32px] tracking-[-0.4px] text-text">
+          {t("sidebar.postProcessing")}
+        </h1>
+        <p className="text-[12px] leading-[17px] text-ink-2">
+          {t("settings.postProcessing.subtitle", {
+            defaultValue:
+              "Clean up transcripts automatically before pasting into your active window.",
+          })}
+        </p>
+      </div>
+
+      <SettingsGroup
+        title={t("settings.postProcessing.cleanup.title", {
+          defaultValue: "Cleanup & Formatting",
+        })}
+      >
+        <FillerWordRemoval descriptionMode="inline" grouped={true} />
+        <SmartListFormatting descriptionMode="inline" grouped={true} />
+        <VoicePunctuation descriptionMode="inline" grouped={true} />
       </SettingsGroup>
 
-      <SettingsGroup title={t("settings.postProcessing.api.title")}>
-        <PostProcessingSettingsApi />
+      <SettingsGroup
+        title={t("settings.advanced.customWords.title")}
+        description={t("settings.postProcessing.customWordsCount", {
+          count: customWordsCount,
+          defaultValue: `${customWordsCount} terms`,
+        })}
+      >
+        <CustomWords descriptionMode="inline" grouped={true} />
       </SettingsGroup>
 
-      <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
-        <PostProcessingSettingsPrompts />
-      </SettingsGroup>
+      {postProcessEnabled && (
+        <>
+          <SettingsGroup title={t("settings.postProcessing.hotkey.title")}>
+            <ShortcutInput
+              shortcutId="transcribe_with_post_process"
+              descriptionMode="inline"
+              grouped={true}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title={t("settings.postProcessing.api.title")}>
+            <PostProcessingSettingsApi />
+          </SettingsGroup>
+
+          <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
+            <PostProcessingSettingsPrompts />
+          </SettingsGroup>
+        </>
+      )}
     </div>
   );
 };

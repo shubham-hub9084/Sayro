@@ -3,30 +3,28 @@
 :root {
   --s-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
     "Segoe UI", Roboto, sans-serif;
-  /* Wispr Flow–inspired pure obsidian-black floating pill (solid so underlying
-     text never bleeds through). Always sleek black across light & dark themes. */
+  /* Obsidian-black floating pill (solid so underlying text never bleeds through).
+     Always sleek black across light & dark themes, with Apple Blue waveform. */
   --s-surface: #0a0a0c;
-  --s-text: #f9fafb;
-  --s-accent: #ffffff;
-  --s-accent-soft: rgba(255, 255, 255, 0.22);
-  --s-muted: rgba(249, 250, 251, 0.72);
-  --s-faint: rgba(249, 250, 251, 0.48);
-  --s-border: rgba(255, 255, 255, 0.14);
-  --s-hair: rgba(255, 255, 255, 0.12);
+  --s-text: #f5f5f7;
+  --s-accent: #64b5ff;
+  --s-accent-soft: rgba(100, 181, 255, 0.22);
+  --s-muted: rgba(245, 245, 247, 0.72);
+  --s-faint: #98989d;
+  --s-border: #2c2c2e;
+  --s-hair: rgba(255, 255, 255, 0.1);
   --s-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 32px -8px rgba(0, 0, 0, 0.65),
-    0 2px 8px rgba(0, 0, 0, 0.42);
-  --s-wave-grad: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 28px rgba(0, 0, 0, 0.55);
+  --s-wave-grad: linear-gradient(180deg, #64b5ff 0%, #3b9eff 100%);
 
   /* Card geometry — single source of truth for the visible overlay sizes. The
      native overlay window (overlay.rs) is sized from these: it must be at least
      the card's max footprint (--ov-work-w for compact, --ov-open-w for Live),
      since the card is anchored flush to the screen edge in CSS. Keep overlay.rs
      in sync when these change. */
-  --ov-rest-w: 172px; /* resting compact pill (minimal, recording) -- roomy enough
-                         for the English working label before the grow starts */
-  --ov-pill-w: 184px; /* base width / Live pill before it opens or collapses */
+  --ov-rest-w: 196px; /* resting compact pill (Stitch 196px) */
+  --ov-pill-w: 196px; /* base width / Live pill before it opens or collapses */
   --ov-work-w: 216px; /* working pill (transcribing / polishing) -- wide enough to
                          center longer labels; shared by Live (collapsed) + minimal */
   --ov-open-w: 392px; /* Live panel, expanded */
@@ -38,7 +36,7 @@
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root {
     --s-surface: #0a0a0c;
-    --s-accent-soft: rgba(255, 255, 255, 0.22);
+    --s-accent-soft: rgba(100, 181, 255, 0.22);
   }
 }
 /* ============================================================
@@ -62,17 +60,30 @@
   align-items: flex-start; /* top placement: flush to the top edge */
 }
 
-/* Compact pill: smooth fade + micro-scale lift on arrival/exit. */
+/* Compact pill: Apple-style spring scale + lift on arrival/exit. */
 .ov-fade {
   opacity: 0;
-  transform: scale(0.95);
+  transform: scale(0.82) translateY(8px);
+  filter: blur(3px);
+  transform-origin: bottom center;
   transition:
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 220ms cubic-bezier(0.32, 0, 0.67, 0),
+    transform 240ms cubic-bezier(0.32, 0, 0.67, 0),
+    filter 200ms ease;
+  will-change: transform, opacity, filter;
+}
+.ov-stage.top.ov-fade {
+  transform: scale(0.82) translateY(-8px);
+  transform-origin: top center;
 }
 .ov-fade.show {
   opacity: 1;
-  transform: scale(1);
+  transform: scale(1) translateY(0);
+  filter: blur(0px);
+  transition:
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 440ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    filter 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Top placement, Live panel: stack the control pill above the text region so the
@@ -123,36 +134,70 @@
   background: var(--s-surface);
   border: 1px solid var(--s-border);
   box-shadow: var(--s-shadow);
-  /* Silky GPU-composited spring pop-in & width/radius morph */
-  animation: scard-pop 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Silky GPU-composited Apple-style spring pop-in & width/radius morph */
+  animation: scard-pop 480ms cubic-bezier(0.22, 1, 0.36, 1);
   transition:
-    width 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 400ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 400ms cubic-bezier(0.32, 0.72, 0, 1),
     border-color 220ms ease,
     box-shadow 260ms ease;
-  will-change: transform, width, opacity;
+  will-change: transform, width, opacity, filter;
   backface-visibility: hidden;
 }
 @keyframes scard-pop {
-  from {
+  0% {
     opacity: 0;
-    transform: scale(0.9) translateY(3px);
+    transform: scale(0.76) translateY(10px);
+    filter: blur(4px);
   }
-  65% {
+  58% {
     opacity: 1;
-    transform: scale(1.015) translateY(0);
+    transform: scale(1.028) translateY(-1px);
+    filter: blur(0px);
   }
-  to {
+  82% {
+    transform: scale(0.996) translateY(0);
+  }
+  100% {
     opacity: 1;
     transform: scale(1) translateY(0);
+    filter: blur(0px);
+  }
+}
+.ov-stage.top .scard {
+  animation-name: scard-pop-top;
+}
+@keyframes scard-pop-top {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(-10px);
+    filter: blur(4px);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.028) translateY(1px);
+    filter: blur(0px);
+  }
+  82% {
+    transform: scale(0.996) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
   }
 }
 .scard.leaving {
   opacity: 0;
-  transform: scale(0.94);
+  transform: scale(0.84) translateY(8px);
+  filter: blur(3px);
   transition:
-    opacity 200ms cubic-bezier(0.4, 0, 1, 1),
-    transform 240ms cubic-bezier(0.4, 0, 1, 1);
+    opacity 220ms cubic-bezier(0.32, 0, 0.67, 0),
+    transform 240ms cubic-bezier(0.32, 0, 0.67, 0),
+    filter 200ms ease;
+}
+.ov-stage.top .scard.leaving {
+  transform: scale(0.84) translateY(-8px);
 }
 .scard.open {
   width: var(--ov-open-w);
@@ -186,7 +231,8 @@
   border-radius: 24px;
 }
 .scard.level-error {
-  --notice: var(--color-error);
+  --notice: #ff453a;
+  border-color: rgba(255, 69, 58, 0.5);
 }
 .scard.level-warning {
   --notice: var(--color-warning);
@@ -323,9 +369,37 @@
   gap: 10px;
   justify-self: end;
 }
+.sdot-halo {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: background-color 180ms ease;
+}
+.sdot-halo.ready {
+  background: rgba(255, 69, 58, 0.15);
+  animation: rec-halo-pulse 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.sdot-halo.arming {
+  background: rgba(255, 255, 255, 0.08);
+}
+@keyframes rec-halo-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.65;
+  }
+}
 .sdot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex: none;
   box-sizing: border-box;
@@ -336,31 +410,12 @@
 .sdot.ready {
   background: #ff453a;
   opacity: 1;
-  box-shadow: 0 0 8px rgba(255, 69, 58, 0.45);
-  animation: sdot-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 /* A quiet neutral dot while the host has not delivered its first sample yet. */
 .sdot.arming {
   background: rgba(255, 255, 255, 0.55);
   opacity: 0.55;
   animation: none;
-}
-@keyframes sdot-pulse {
-  0% {
-    box-shadow:
-      0 0 6px rgba(255, 69, 58, 0.4),
-      0 0 0 0 rgba(255, 69, 58, 0.5);
-  }
-  70% {
-    box-shadow:
-      0 0 10px rgba(255, 69, 58, 0.2),
-      0 0 0 7px rgba(255, 69, 58, 0);
-  }
-  100% {
-    box-shadow:
-      0 0 6px rgba(255, 69, 58, 0.4),
-      0 0 0 0 rgba(255, 69, 58, 0);
-  }
 }
 .stimer {
   font-size: 12px;
@@ -380,15 +435,15 @@
 .swave {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding-right: 8px;
-  height: 18px;
+  gap: 2.5px;
+  padding-right: 4px;
+  height: 16px;
   flex: none;
 }
 .swave i {
-  width: 3px;
-  min-height: 3.5px;
-  max-height: 18px;
+  width: 2px;
+  min-height: 3px;
+  max-height: 16px;
   border-radius: 9999px;
   background: var(--s-wave-grad);
   will-change: height, opacity;
@@ -463,15 +518,15 @@
   transform: scale(0.92);
 }
 
-/* working state (transcribing / polishing) — silky spinner + crisp label */
+/* working state (transcribing / polishing) — Apple Blue spinner + crisp label */
 .sspinner {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  border-top-color: #ffffff;
-  border-right-color: rgba(255, 255, 255, 0.55);
-  animation: sspin 0.72s linear infinite;
+  border: 2px solid rgba(100, 181, 255, 0.18);
+  border-top-color: var(--s-accent);
+  border-right-color: rgba(100, 181, 255, 0.55);
+  animation: sspin 0.85s linear infinite;
   flex: none;
   will-change: transform;
 }
@@ -496,6 +551,7 @@
 @media (prefers-reduced-motion: reduce) {
   .scard,
   .stext,
+  .sdot-halo,
   .sdot,
   .swave i,
   .scaret,

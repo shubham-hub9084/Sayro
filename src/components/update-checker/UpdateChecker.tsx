@@ -122,13 +122,13 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   const installUpdate = async () => {
     if (!updateChecksEnabled) return;
 
-    const portable = await commands.isPortable();
-    if (portable) {
-      setShowPortableUpdateDialog(true);
-      return;
-    }
-
     try {
+      const portable = await commands.isPortable();
+      if (portable) {
+        setShowPortableUpdateDialog(true);
+        return;
+      }
+
       setIsInstalling(true);
       setDownloadProgress(0);
       downloadedBytesRef.current = 0;
@@ -229,7 +229,9 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
               <button
                 className="px-3 py-1.5 text-sm rounded bg-logo-primary text-white hover:bg-logo-primary/80 transition-colors"
                 onClick={() => {
-                  openUrl(portableInstallerUrl);
+                  void openUrl(portableInstallerUrl).catch((err) => {
+                    console.error("Failed to open release URL:", err);
+                  });
                   setShowPortableUpdateDialog(false);
                 }}
               >

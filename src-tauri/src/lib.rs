@@ -1218,6 +1218,11 @@ pub fn run(cli_args: CliArgs) {
             }
             show_main_window(app);
         }
+        tauri::RunEvent::Exit => {
+            if let Some(am) = app.try_state::<Arc<AudioRecordingManager>>() {
+                am.cancel_recording();
+            }
+        }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end
         // of its stdin closes, even if it is hung. Waiting on an unload here

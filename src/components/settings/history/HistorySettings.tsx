@@ -13,7 +13,9 @@ import {
   FileAudio,
   FilePlus,
   FolderOpen,
+  History as HistoryIcon,
   RotateCcw,
+  Search,
   Star,
   Trash2,
   X,
@@ -83,7 +85,7 @@ const TranscribePulseKeyframes: React.FC = () => (
 
 // A dropped or picked file while its audio is read, before it's an entry.
 const FileReadRow: React.FC<{ read: FileRead }> = ({ read }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div className="px-4 py-2 pb-5 flex flex-col gap-3">
       <span
@@ -125,11 +127,12 @@ const HeaderButton: React.FC<HeaderButtonProps> = ({
 );
 
 export const HistorySettings: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const osType = useOsType();
   const jobs = useTranscriptionJobsStore((state) => state.jobs);
   const reads = useFileReadsStore((state) => state.reads);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(true);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -303,40 +306,102 @@ export const HistorySettings: React.FC = () => {
     }
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredEntries = normalizedQuery
+    ? entries.filter(
+        (e) =>
+          e.transcription_text.toLowerCase().includes(normalizedQuery) ||
+          (e.source_name?.toLowerCase().includes(normalizedQuery) ?? false),
+      )
+    : entries;
+
   let content: React.ReactNode;
 
   if (loading) {
     content = (
-      <div className="px-4 py-3 text-center text-ink-2">
+      <div className="px-4 py-8 text-center text-[13px] text-ink-2">
         {t("settings.history.loading")}
       </div>
     );
-  } else if (entries.length === 0 && reads.length === 0) {
+  } else if (filteredEntries.length === 0 && reads.length === 0) {
     content = (
-      <div className="px-4 py-3 text-center text-ink-2">
-        {t("settings.history.empty")}
+      <div className="py-10 px-6 flex flex-col items-center text-center gap-2">
+        <div className="w-9 h-9 rounded-[10px] bg-surface-high flex items-center justify-center text-ink-2">
+          <HistoryIcon className="w-4 h-4" aria-hidden="true" />
+        </div>
+        <p className="text-[13px] font-medium text-text">
+          {t("settings.history.empty")}
+        </p>
       </div>
     );
   } else {
+    const now = new Date();
+    const todayKey = now.toDateString();
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const yesterdayKey = yesterday.toDateString();
+
+    const grouped: { label: string; items: HistoryEntry[] }[] = [];
+    for (const entry of filteredEntries) {
+      const d = new Date(entry.timestamp * 1000);
+      const key = d.toDateString();
+      const label =
+        key === todayKey
+          ? t("settings.history.today", { defaultValue: "Today" })
+          : key === yesterdayKey
+            ? t("settings.history.yesterday", { defaultValue: "Yesterday" })
+            : new Intl.DateTimeFormat(i18n.language, {
+                month: "short",
+                day: "numeric",
+                year:
+                  d.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+              }).format(d);
+      const last = grouped[grouped.length - 1];
+      if (last && last.label === label) {
+        last.items.push(entry);
+      } else {
+        grouped.push({ label, items: [entry] });
+      }
+    }
+
     content = (
       <>
         <AudioPlayerGroup>
-          <div className="divide-y divide-line">
-            {reads.map((read) => (
-              <FileReadRow key={`read-${read.id}`} read={read} />
-            ))}
-            {entries.map((entry) => (
-              <HistoryEntryComponent
-                key={entry.id}
-                entry={entry}
-                job={jobs[entry.id]}
-                onToggleSaved={() => toggleSaved(entry.id)}
-                onCopyText={() => copyToClipboard(entry.transcription_text)}
-                getAudioUrl={getAudioUrl}
-                deleteAudio={deleteAudioEntry}
-                retryTranscription={commands.retryHistoryEntryTranscription}
-                cancelTranscription={commands.cancelHistoryEntryTranscription}
-              />
+          {reads.length > 0 && (
+            <div className="bg-surface border border-line rounded-[12px] overflow-visible divide-y divide-line">
+              {reads.map((read) => (
+                <FileReadRow key={`read-${read.id}`} read={read} />
+              ))}
+            </div>
+          )}
+          <div className="space-y-4">
+            {grouped.map((group) => (
+              <section key={group.label} className="space-y-2">
+                <h2 className="text-[11px] font-medium text-ink-2 uppercase tracking-[0.2px] px-0.5">
+                  {group.label}
+                </h2>
+                <div className="bg-surface border border-line rounded-[12px] overflow-visible divide-y divide-line">
+                  {group.items.map((entry) => (
+                    <HistoryEntryComponent
+                      key={entry.id}
+                      entry={entry}
+                      job={jobs[entry.id]}
+                      onToggleSaved={() => toggleSaved(entry.id)}
+                      onCopyText={() =>
+                        copyToClipboard(entry.transcription_text)
+                      }
+                      getAudioUrl={getAudioUrl}
+                      deleteAudio={deleteAudioEntry}
+                      retryTranscription={
+                        commands.retryHistoryEntryTranscription
+                      }
+                      cancelTranscription={
+                        commands.cancelHistoryEntryTranscription
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         </AudioPlayerGroup>
@@ -347,31 +412,59 @@ export const HistorySettings: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="space-y-2">
-        <div className="px-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-              {t("settings.history.title")}
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <HeaderButton
-              onClick={transcribeFile}
-              label={t("settings.history.transcribeFile")}
-              icon={FilePlus}
-            />
-            <HeaderButton
-              onClick={openRecordingsFolder}
-              label={t("settings.history.openFolder")}
-              icon={FolderOpen}
-            />
-          </div>
+    <div className="max-w-3xl w-full mx-auto space-y-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[26px] font-semibold leading-[32px] tracking-[-0.4px] text-text">
+            {t("settings.history.title")}
+          </h1>
+          <p className="text-[12px] leading-[17px] text-ink-2">
+            {t("settings.history.subtitle", {
+              defaultValue:
+                "Recent local dictations and imported audio transcripts.",
+            })}
+          </p>
         </div>
-        <div className="bg-background border border-line rounded-lg overflow-visible">
-          {content}
+        <div className="flex items-center gap-2 shrink-0">
+          <HeaderButton
+            onClick={transcribeFile}
+            label={t("settings.history.transcribeFile")}
+            icon={FilePlus}
+          />
+          <HeaderButton
+            onClick={openRecordingsFolder}
+            label={t("settings.history.openFolder")}
+            icon={FolderOpen}
+          />
         </div>
       </div>
+
+      <div className="relative">
+        <Search
+          className="w-4 h-4 text-ink-3 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={t("settings.history.searchPlaceholder", {
+            defaultValue: "Search transcripts...",
+          })}
+          aria-label={t("settings.history.searchPlaceholder", {
+            defaultValue: "Search transcripts...",
+          })}
+          className="w-full ps-9 pe-3 py-2 rounded-[10px] bg-surface border border-line text-[13px] text-text placeholder:text-ink-3 focus:border-logo-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary transition-colors duration-150"
+        />
+      </div>
+
+      {loading || (filteredEntries.length === 0 && reads.length === 0) ? (
+        <div className="bg-surface border border-line rounded-[12px] overflow-visible">
+          {content}
+        </div>
+      ) : (
+        content
+      )}
     </div>
   );
 };
@@ -519,7 +612,11 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             </IconButton>
           ) : (
             <IconButton
-              onClick={() => retryTranscription(entry.id)}
+              onClick={() => {
+                void retryTranscription(entry.id).catch((err) => {
+                  console.error("Failed to retry transcription:", err);
+                });
+              }}
               title={t("settings.history.retranscribe")}
             >
               <RotateCcw width={16} height={16} />

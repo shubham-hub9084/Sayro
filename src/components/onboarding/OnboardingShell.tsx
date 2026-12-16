@@ -65,13 +65,13 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
           {pill}
         </div>
         <div className="min-h-0">{children}</div>
-        <div className="flex items-center justify-between gap-[16px] px-[28px] pb-[4px]">
+        <div className="flex items-center justify-between gap-[16px] border-t border-line bg-surface-low px-[28px]">
           {left ??
             (onBack ? (
               <button
                 type="button"
                 onClick={onBack}
-                className="-ms-[12px] cursor-pointer rounded-lg border border-transparent px-[12px] py-[7.5px] text-body font-medium text-ink-2 transition-colors hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+                className="-ms-[12px] cursor-pointer rounded-[10px] border border-transparent px-[12px] py-[7.5px] text-body font-medium text-ink-2 transition-colors hover:bg-surface-high hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
               >
                 {t("onboarding.shell.back")}
               </button>

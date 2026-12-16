@@ -1162,7 +1162,28 @@ pub fn change_post_process_base_url_setting(
         ));
     }
 
-    provider.base_url = base_url;
+    let trimmed = base_url.trim();
+    let parsed = reqwest::Url::parse(trimmed)
+        .map_err(|e| format!("Invalid base URL: {}", e))?;
+    match parsed.scheme() {
+        "https" => {}
+        "http" => {
+            let is_loopback = parsed
+                .host_str()
+                .is_some_and(|h| matches!(h, "localhost" | "127.0.0.1" | "::1" | "[::1]"));
+            if !is_loopback {
+                return Err(
+                    "Non-localhost HTTP URLs are not allowed; use HTTPS for remote endpoints"
+                        .to_string(),
+                );
+            }
+        }
+        other => {
+            return Err(format!("Unsupported URL scheme '{}': use https://", other));
+        }
+    }
+
+    provider.base_url = trimmed.to_string();
     settings::write_settings(&app, settings);
     Ok(())
 }

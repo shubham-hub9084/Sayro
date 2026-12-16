@@ -102,7 +102,7 @@ export const Welcome: React.FC<WelcomeProps> = ({ progress, onContinue }) => {
           sub={t("onboarding.welcome.subtitle")}
         />
 
-        <div className="mt-lead flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-panel border-[1.5px] border-line-strong bg-background">
+        <div className="mt-lead flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[12px] border border-line bg-surface">
           <LanguageSearchField
             picker={picker}
             className="border-b border-line"

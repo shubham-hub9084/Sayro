@@ -627,6 +627,18 @@
           "traditionalTw": "繁体（台湾）",
           "traditionalHk": "繁体（香港）"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "应用数据目录",
         "description": "Sayro 存储数据的位置"
-      },
-      "sourceCode": {
-        "title": "源代码",
-        "description": "查看源代码并贡献",
-        "button": "在 GitHub 上查看"
-      },
-      "supportDevelopment": {
-        "title": "支持开发",
-        "description": "帮助我们继续开发 Sayro",
-        "button": "捐赠"
-      },
-      "acknowledgments": {
-        "title": "致谢",
-        "ggml": {
-          "title": "ggml",
-          "description": "OpenAI Whisper 自动语音识别模型的高性能推理",
-          "details": "Sayro 使用 ggml 进行快速的本地语音转文字处理。感谢 Georgi Gerganov 和贡献者们的出色工作。"
-        }
       }
     }
   },

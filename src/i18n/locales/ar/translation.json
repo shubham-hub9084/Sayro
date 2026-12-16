@@ -627,6 +627,18 @@
           "traditionalTw": "تقليدية (تايوان)",
           "traditionalHk": "تقليدية (هونغ كونغ)"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "مجلد بيانات التطبيق",
         "description": "الموقع الذي يخزن فيه Sayro بياناته"
-      },
-      "sourceCode": {
-        "title": "كود المصدر",
-        "description": "عرض كود المصدر والمساهمة",
-        "button": "عرض على GitHub"
-      },
-      "supportDevelopment": {
-        "title": "دعم التطوير",
-        "description": "ساعدنا في مواصلة بناء Sayro",
-        "button": "تبرع"
-      },
-      "acknowledgments": {
-        "title": "شكر وتقدير",
-        "ggml": {
-          "title": "ggml",
-          "description": "استنتاج عالي الأداء لنموذج التعرف التلقائي على الكلام Whisper من OpenAI",
-          "details": ".يستخدم Sayro برنامج ggml لمعالجة سريعة ومحلية لتحويل الكلام إلى نص. شكراً للعمل الرائع الذي قام به Georgi Gerganov والمساهمون"
-        }
       }
     }
   },

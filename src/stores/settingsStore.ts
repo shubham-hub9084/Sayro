@@ -13,6 +13,9 @@ import type {
 } from "@/bindings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
+import i18n from "@/i18n";
+
+let initializePromise: Promise<void> | null = null;
 
 interface SettingsStore {
   settings: Settings | null;
@@ -639,10 +642,22 @@ export const useSettingsStore = create<SettingsStore>()(
           return result.data;
         } else {
           console.error("Failed to fetch models:", result.error);
+          notify({
+            title: i18n.t("errors.postProcessFetchFailed", {
+              defaultValue: "Failed to fetch models",
+            }),
+            detail: String(result.error),
+          });
           return [];
         }
       } catch (error) {
         console.error("Failed to fetch models:", error);
+        notify({
+          title: i18n.t("errors.postProcessFetchFailed", {
+            defaultValue: "Failed to fetch models",
+          }),
+          detail: error instanceof Error ? error.message : String(error),
+        });
         // Don't cache empty array on error - let user retry
         return [];
       } finally {
@@ -686,37 +701,48 @@ export const useSettingsStore = create<SettingsStore>()(
       }
     },
 
-    // Initialize everything
+    // Initialize everything (idempotent across concurrent callers)
     initialize: async () => {
-      const {
-        refreshSettings,
-        checkCustomSounds,
-        loadDefaultSettings,
-        loadUpdateChecksLocked,
-      } = get();
+      if (initializePromise) return initializePromise;
 
-      // Note: Audio devices are NOT refreshed here. The frontend (App.tsx)
-      // is responsible for calling refreshAudioDevices/refreshOutputDevices
-      // after onboarding completes. This avoids triggering permission dialogs
-      // on macOS before the user is ready.
-      await Promise.all([
-        loadDefaultSettings(),
-        refreshSettings(),
-        checkCustomSounds(),
-        loadUpdateChecksLocked(),
-      ]);
+      initializePromise = (async () => {
+        const {
+          refreshSettings,
+          checkCustomSounds,
+          loadDefaultSettings,
+          loadUpdateChecksLocked,
+        } = get();
 
-      // Re-fetch settings when the backend changes them (e.g. language
-      // reset during model switch). The backend is the source of truth.
-      listen("model-state-changed", () => {
-        get().refreshSettings();
+        // Note: Audio devices are NOT refreshed here. The frontend (App.tsx)
+        // is responsible for calling refreshAudioDevices/refreshOutputDevices
+        // after onboarding completes. This avoids triggering permission dialogs
+        // on macOS before the user is ready.
+        await Promise.all([
+          loadDefaultSettings(),
+          refreshSettings(),
+          checkCustomSounds(),
+          loadUpdateChecksLocked(),
+        ]);
+
+        // Re-fetch settings when the backend changes them (e.g. language
+        // reset during model switch). The backend is the source of truth.
+        await Promise.all([
+          listen("model-state-changed", () => {
+            get().refreshSettings();
+          }),
+          listen<{ setting?: string }>("settings-changed", (event) => {
+            get().refreshSettings();
+            if (event.payload.setting === "selected_microphone") {
+              get().refreshAudioDevices();
+            }
+          }),
+        ]);
+      })().catch((err) => {
+        initializePromise = null;
+        throw err;
       });
-      listen<{ setting?: string }>("settings-changed", (event) => {
-        get().refreshSettings();
-        if (event.payload.setting === "selected_microphone") {
-          get().refreshAudioDevices();
-        }
-      });
+
+      return initializePromise;
     },
   })),
 );

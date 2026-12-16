@@ -627,6 +627,18 @@
           "traditionalTw": "מסורתית (טייוואן)",
           "traditionalHk": "מסורתית (הונג קונג)"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "תיקיית נתוני אפליקציה",
         "description": "המיקום שבו Sayro שומר את הנתונים שלו"
-      },
-      "sourceCode": {
-        "title": "קוד מקור",
-        "description": "צפה בקוד המקור ותרום",
-        "button": "צפה ב-GitHub"
-      },
-      "supportDevelopment": {
-        "title": "תמיכה בפיתוח",
-        "description": "עזור לנו להמשיך לבנות את Sayro",
-        "button": "תרומה"
-      },
-      "acknowledgments": {
-        "title": "תודות",
-        "ggml": {
-          "title": "ggml",
-          "description": "הסקה מהירה לביצועים גבוהים עבור מודל זיהוי הדיבור Whisper של OpenAI",
-          "details": "Sayro משתמש ב-ggml לתמלול מהיר ומקומי. תודה לעבודה המדהימה של Georgi Gerganov וכל התורמים."
-        }
       }
     }
   },

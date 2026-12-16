@@ -4,6 +4,7 @@ import { InfoTooltip } from "./InfoTooltip";
 interface SettingContainerProps {
   title: string;
   description: string;
+  badge?: React.ReactNode;
   children: React.ReactNode;
   descriptionMode?: "inline" | "tooltip";
   grouped?: boolean;
@@ -17,6 +18,7 @@ interface SettingContainerProps {
 export const SettingContainer: React.FC<SettingContainerProps> = ({
   title,
   description,
+  badge,
   children,
   descriptionMode = "tooltip",
   grouped = false,
@@ -56,10 +58,14 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
     return (
       <div className={containerClasses}>
         <div className="mb-2">
-          <h3 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}>
+          <h3
+            className={`text-[13px] font-medium leading-[18px] text-text ${disabled ? "opacity-45" : ""}`}
+          >
             {title}
           </h3>
-          <p className={`text-sm ${disabled ? "opacity-50" : ""}`}>
+          <p
+            className={`text-[12px] leading-[17px] text-ink-2 mt-0.5 ${disabled ? "opacity-45" : ""}`}
+          >
             {description}
           </p>
         </div>
@@ -71,9 +77,9 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   // Horizontal layout (default)
   const horizontalContainerClasses = `${
     grouped
-      ? "flex items-center justify-between min-h-[50px] px-4 py-2.5"
-      : "flex items-center justify-between min-h-[50px] px-4 py-2.5 rounded-xl border border-line bg-surface"
-  }${grow ? " gap-4" : ""}`;
+      ? "flex items-center justify-between gap-4 min-h-[54px] px-4 py-3"
+      : "flex items-center justify-between gap-4 min-h-[54px] px-4 py-3 rounded-[12px] border border-line bg-surface"
+  }`;
   const titleClasses = grow ? "max-w-2/3 shrink-0" : "max-w-2/3";
   const controlClasses = grow
     ? "relative flex min-w-0 flex-1 justify-end"
@@ -100,10 +106,17 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   return (
     <div className={horizontalContainerClasses}>
       <div className={titleClasses}>
-        <h3 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}>
-          {title}
-        </h3>
-        <p className={`text-sm ${disabled ? "opacity-50" : ""}`}>
+        <div className="flex items-center gap-2">
+          <h3
+            className={`text-[13px] font-medium leading-[18px] text-text ${disabled ? "opacity-45" : ""}`}
+          >
+            {title}
+          </h3>
+          {badge}
+        </div>
+        <p
+          className={`text-[12px] leading-[17px] text-ink-2 mt-0.5 ${disabled ? "opacity-45" : ""}`}
+        >
           {description}
         </p>
       </div>

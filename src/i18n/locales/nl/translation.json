@@ -627,6 +627,18 @@
           "traditionalTw": "Traditioneel (Taiwan)",
           "traditionalHk": "Traditioneel (Hongkong)"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "App-datamap",
         "description": "Locatie waar Sayro de gegevens opslaat"
-      },
-      "sourceCode": {
-        "title": "Broncode",
-        "description": "Bekijk de broncode en draag bij",
-        "button": "Bekijk op GitHub"
-      },
-      "supportDevelopment": {
-        "title": "Ontwikkeling ondersteunen",
-        "description": "Help ons om te blijven bouwen aan Sayro",
-        "button": "Doneren"
-      },
-      "acknowledgments": {
-        "title": "Dankbetuigingen",
-        "ggml": {
-          "title": "ggml",
-          "description": "Krachtige tensorbibliotheek voor lokale AI-verwerking",
-          "details": "Sayro's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
-        }
       }
     }
   },

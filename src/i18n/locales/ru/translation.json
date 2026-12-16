@@ -627,6 +627,18 @@
           "traditionalTw": "Традиционные (Тайвань)",
           "traditionalHk": "Традиционные (Гонконг)"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "Каталог данных приложения",
         "description": "Место, где Sayro хранит свои данные"
-      },
-      "sourceCode": {
-        "title": "Исходный код",
-        "description": "Просмотреть исходный код и внести свой вклад",
-        "button": "Посмотреть на GitHub"
-      },
-      "supportDevelopment": {
-        "title": "Поддержка развития",
-        "description": "Помогите нам продолжать развитие Sayro",
-        "button": "Поддержать"
-      },
-      "acknowledgments": {
-        "title": "Благодарности",
-        "ggml": {
-          "title": "ggml",
-          "description": "Высокопроизводительная модель автоматического распознавания речи OpenAI Whisper",
-          "details": "Sayro использует ggml для быстрого локального преобразования речи в текст. Спасибо великолепной работе Георгия Герганова и участников."
-        }
       }
     }
   },

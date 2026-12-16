@@ -9,6 +9,7 @@ interface ToggleSwitchProps {
   isUpdating?: boolean;
   label: string;
   description: string;
+  badge?: React.ReactNode;
   descriptionMode?: "inline" | "tooltip";
   grouped?: boolean;
   tooltipPosition?: "top" | "bottom";
@@ -21,6 +22,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   isUpdating = false,
   label,
   description,
+  badge,
   descriptionMode = "tooltip",
   grouped = false,
   tooltipPosition = "top",
@@ -29,6 +31,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
     <SettingContainer
       title={label}
       description={description}
+      badge={badge}
       descriptionMode={descriptionMode}
       grouped={grouped}
       disabled={disabled}

@@ -1,15 +1,18 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getVersion } from "@tauri-apps/api/app";
 import {
   Cog,
   FlaskConical,
   History,
   Info,
+  Moon,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Cpu,
 } from "lucide-react";
-import SayroTextLogo from "./icons/SayroTextLogo";
+import { applyTheme } from "@/lib/utils/theme";
 import { useSettings } from "../hooks/useSettings";
 import {
   GeneralSettings,
@@ -67,7 +70,7 @@ export const SECTIONS_CONFIG = {
     labelKey: "sidebar.postProcessing",
     icon: Sparkles,
     component: PostProcessingSettings,
-    enabled: (settings) => settings?.post_process_enabled ?? false,
+    enabled: () => true,
   },
   debug: {
     labelKey: "sidebar.debug",
@@ -93,18 +96,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSectionChange,
 }) => {
   const { t } = useTranslation();
-  const { settings } = useSettings();
+  const { settings, updateSetting } = useSettings();
+  const [version, setVersion] = useState("0.10.4");
+
+  useEffect(() => {
+    getVersion()
+      .then(setVersion)
+      .catch(() => {});
+  }, []);
+
+  const currentTheme = settings?.theme ?? "system";
+  const isDark =
+    currentTheme === "dark" ||
+    (currentTheme === "system" &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+  const toggleTheme = () => {
+    const nextTheme = isDark ? "light" : "dark";
+    applyTheme(nextTheme);
+    updateSetting("theme", nextTheme);
+  };
 
   const availableSections = Object.entries(SECTIONS_CONFIG)
     .filter(([_, config]) => config.enabled(settings))
     .map(([id, config]) => ({ id: id as SidebarSection, ...config }));
 
   return (
-    <aside className="flex flex-col w-[196px] shrink-0 h-full bg-surface border-e border-line px-3 py-4 select-none">
-      <div className="px-2 pb-4 mb-2 border-b border-line flex items-center">
-        <SayroTextLogo width={132} />
+    <aside className="flex flex-col w-[196px] shrink-0 h-full bg-surface-low border-e border-line px-2.5 py-4 select-none">
+      <div className="px-2 pb-3.5 mb-2.5 border-b border-line flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <img
+            src="/icons/sayro/sayro-24.png"
+            alt="Sayro"
+            className="w-6 h-6 rounded-[6px] object-cover shrink-0"
+          />
+          {/* eslint-disable-next-line i18next/no-literal-string */}
+          <span className="text-[14px] font-semibold tracking-[-0.1px] text-text">
+            Sayro
+          </span>
+        </div>
+        <span className="text-[11px] font-medium text-ink-3 tabular-nums">
+          {version}
+        </span>
       </div>
-      <nav className="flex flex-col w-full gap-0.5 flex-1 overflow-y-auto">
+      <nav className="flex flex-col w-full gap-1 flex-1 overflow-y-auto">
         {availableSections.map((section) => {
           const Icon = section.icon;
           const isActive = activeSection === section.id;
@@ -114,10 +150,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={section.id}
               type="button"
               onClick={() => onSectionChange(section.id)}
-              className={`group flex gap-2.5 items-center px-2.5 py-[7px] w-full rounded-lg text-start cursor-pointer transition-colors duration-150 ${
+              className={`group flex gap-2.5 items-center px-2.5 py-2 w-full rounded-[10px] text-start cursor-pointer transition-all duration-150 border active:scale-[0.97] ${
                 isActive
-                  ? "bg-wash text-text font-medium"
-                  : "text-ink-2 hover:text-text hover:bg-wash/60"
+                  ? "bg-surface-high border-line text-text font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                  : "border-transparent text-ink-2 hover:text-text hover:bg-surface"
               }`}
             >
               <Icon
@@ -141,6 +177,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </nav>
+      <div className="pt-2 mt-2 border-t border-line">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="w-full flex items-center justify-between px-2.5 py-2 rounded-[10px] text-ink-2 hover:bg-surface hover:text-text transition-all duration-150 active:scale-[0.97] cursor-pointer"
+        >
+          <span className="text-[12px] font-normal">
+            {isDark
+              ? t("sidebar.lightTheme", { defaultValue: "Light Theme" })
+              : t("sidebar.darkTheme", { defaultValue: "Dark Theme" })}
+          </span>
+          {isDark ? (
+            <Sun className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </aside>
   );
 };

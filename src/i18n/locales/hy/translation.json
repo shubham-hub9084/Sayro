@@ -627,6 +627,18 @@
           "traditionalTw": "Ավանդական (Թայվան)",
           "traditionalHk": "Ավանդական (Հոնկոնգ)"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "Հավելվածի տվյալների պանակ",
         "description": "Վայրը, որտեղ Sayro-ն պահում է իր տվյալները"
-      },
-      "sourceCode": {
-        "title": "Ելակետային կոդ",
-        "description": "Դիտել ելակետային կոդը և մասնակցել մշակմանը",
-        "button": "Դիտել GitHub-ում"
-      },
-      "supportDevelopment": {
-        "title": "Աջակցել մշակմանը",
-        "description": "Օգնեք մեզ շարունակել Sayro-ի մշակումը",
-        "button": "Նվիրաբերել"
-      },
-      "acknowledgments": {
-        "title": "Շնորհակալություններ",
-        "ggml": {
-          "title": "ggml",
-          "description": "Բարձր արտադրողականությամբ թենզորային գրադարան՝ սարքի վրա մեքենայական ուսուցման արտածման համար",
-          "details": "Sayro-ի տեղային խոսքից տեքստ փոխակերպումը կառուցված է transcribe.cpp-ի և ggml-ի վրա։ Շնորհակալություն Գեորգի Գերգանովին և մշակման մասնակիցներին՝ հրաշալի աշխատանքի համար։"
-        }
       }
     }
   },

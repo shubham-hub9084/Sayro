@@ -627,6 +627,18 @@
           "traditionalTw": "จีนตัวเต็ม (ไต้หวัน)",
           "traditionalHk": "จีนตัวเต็ม (ฮ่องกง)"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "โฟลเดอร์ข้อมูลแอป",
         "description": "ตำแหน่งที่ Sayro จัดเก็บข้อมูล"
-      },
-      "sourceCode": {
-        "title": "ซอร์สโค้ด",
-        "description": "ดูซอร์สโค้ดและร่วมพัฒนา",
-        "button": "ดูบน GitHub"
-      },
-      "supportDevelopment": {
-        "title": "สนับสนุนการพัฒนา",
-        "description": "ช่วยสนับสนุนให้เราพัฒนา Sayro ต่อไป",
-        "button": "บริจาค"
-      },
-      "acknowledgments": {
-        "title": "กิตติกรรมประกาศ",
-        "ggml": {
-          "title": "ggml",
-          "description": "ไลบรารีเทนเซอร์ประสิทธิภาพสูงสำหรับการประมวลผลแมชชีนเลิร์นนิงบนอุปกรณ์",
-          "details": "ระบบแปลงเสียงเป็นข้อความบนเครื่องของ Sayro พัฒนาขึ้นบน transcribe.cpp และ ggml ขอขอบคุณผลงานอันยอดเยี่ยมจาก Georgi Gerganov และผู้ร่วมพัฒนาทุกคน"
-        }
       }
     }
   },

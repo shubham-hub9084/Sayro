@@ -20,7 +20,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("0.1.2");
+        setVersion("0.10.4");
       }
     };
 
@@ -28,7 +28,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
   }, []);
 
   return (
-    <footer className="w-full bg-surface border-t border-line px-5 py-2.5">
+    <footer className="w-full bg-surface-low border-t border-line px-5 py-2.5">
       <div className="flex justify-between items-center text-xs text-ink-2">
         <div className="flex items-center gap-4">
           <ModelSelector />

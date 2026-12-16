@@ -627,6 +627,18 @@
           "traditionalTw": "Hagyományos (Tajvan)",
           "traditionalHk": "Hagyományos (Hongkong)"
         }
+      },
+      "smartListFormatting": {
+        "title": "Smart List Formatting",
+        "description": "Automatically converts spoken lists into clean bullet points or numbered lists."
+      },
+      "developerMode": {
+        "title": "Developer Mode",
+        "description": "Recognizes code syntax, filenames, camelCase/snake_case identifiers, CLI commands, and technical terms while preserving code formatting."
+      },
+      "voicePunctuation": {
+        "title": "Voice Punctuation",
+        "description": "Converts spoken punctuation names (comma, question mark, quotation mark, inverted comma, parenthesis, slash, colon, new line) into symbols with smart spacing."
       }
     },
     "postProcessing": {
@@ -881,24 +893,6 @@
       "appDataDirectory": {
         "title": "Alkalmazásadatok mappája",
         "description": "A hely, ahol a Sayro az adatait tárolja"
-      },
-      "sourceCode": {
-        "title": "Forráskód",
-        "description": "A forráskód megtekintése és közreműködés",
-        "button": "Megtekintés a GitHubon"
-      },
-      "supportDevelopment": {
-        "title": "A fejlesztés támogatása",
-        "description": "Segíts, hogy tovább építhessük a Handyt",
-        "button": "Adományozás"
-      },
-      "acknowledgments": {
-        "title": "Köszönetnyilvánítás",
-        "ggml": {
-          "title": "ggml",
-          "description": "Nagy teljesítményű tenzorkönyvtár gépi tanulási modellek eszközön történő futtatásához",
-          "details": "A Sayro helyi beszédfelismerése a transcribe.cpp-re és a ggml-re épül. Köszönet Georgi Gerganov és a közreműködők csodálatos munkájáért."
-        }
       }
     }
   },

@@ -499,6 +499,7 @@ pub async fn send_chat_completion_with_schema(
 
     let mut response = client
         .post(&url)
+        .timeout(Duration::from_secs(60))
         .json(&request_body)
         .send()
         .await
@@ -608,6 +609,7 @@ async fn send_anthropic_message(
 
     let response = create_client(provider, &api_key)?
         .post(&url)
+        .timeout(Duration::from_secs(60))
         .json(&request_body)
         .send()
         .await

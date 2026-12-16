@@ -426,6 +426,10 @@ impl TranscriptionManager {
         );
     }
 
+    pub fn is_loading(&self) -> bool {
+        *self.is_loading.lock().unwrap()
+    }
+
     /// Atomically check whether a model load is in progress and, if not, mark
     /// one as starting. Returns a [`LoadingGuard`] whose [`Drop`] impl will
     /// clear the flag and wake waiters. Returns `None` if a load is already in
@@ -854,12 +858,16 @@ impl TranscriptionManager {
         };
 
         // Wait for any in-progress model load to finish (start_stream races the
-        // background load kicked off when recording starts).
+        // background load kicked off when recording starts), unless cancelled.
         {
             let mut is_loading = self.is_loading.lock().unwrap();
-            while *is_loading {
+            while *is_loading && !cancelled.load(Ordering::Acquire) {
                 is_loading = self.loading_condvar.wait(is_loading).unwrap();
             }
+        }
+        if cancelled.load(Ordering::Acquire) {
+            self.router.clear();
+            return;
         }
 
         let model_id = self.get_current_model().unwrap_or_default();
@@ -957,6 +965,7 @@ impl TranscriptionManager {
             route.cancelled.store(true, Ordering::Release);
             let _ = route.tx.send(StreamCmd::Cancel);
         }
+        self.loading_condvar.notify_all();
         self.stream_active.store(false, Ordering::Release);
     }
 

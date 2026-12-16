@@ -164,6 +164,7 @@ export const useModelStore = create<ModelsStore>()(
               downloaded: 0,
               total: 0,
               percentage: 0,
+              bytes_per_sec: null,
             };
           }),
         );
@@ -261,90 +262,92 @@ export const useModelStore = create<ModelsStore>()(
       await Promise.all([loadModels(), loadCurrentModel()]);
 
       // Set up event listeners
-      listen<DownloadProgress>("model-download-progress", (event) => {
-        const progress = event.payload;
-        set(
-          produce((state) => {
-            state.downloadProgress[progress.model_id] = progress;
-          }),
-        );
-      });
+      await Promise.all([
+        listen<DownloadProgress>("model-download-progress", (event) => {
+          const progress = event.payload;
+          set(
+            produce((state) => {
+              state.downloadProgress[progress.model_id] = progress;
+            }),
+          );
+        }),
 
-      listen<string>("model-download-complete", (event) => {
-        const modelId = event.payload;
-        set(
-          produce((state) => {
-            delete state.downloadingModels[modelId];
-            delete state.verifyingModels[modelId];
-            delete state.downloadProgress[modelId];
-          }),
-        );
-        get().loadModels();
-      });
-
-      listen<{ model_id: string; error: string }>(
-        "model-download-failed",
-        (event) => {
-          const { model_id: modelId, error } = event.payload;
+        listen<string>("model-download-complete", (event) => {
+          const modelId = event.payload;
           set(
             produce((state) => {
               delete state.downloadingModels[modelId];
               delete state.verifyingModels[modelId];
               delete state.downloadProgress[modelId];
-              state.error = error;
             }),
           );
-          notify({
-            title: i18n.t("errors.modelDownloadFailed"),
-            detail: error,
-            key: downloadNoticeKey(modelId),
-          });
-        },
-      );
+          get().loadModels();
+        }),
 
-      listen<string>("model-verification-started", (event) => {
-        const modelId = event.payload;
-        set(
-          produce((state) => {
-            state.verifyingModels[modelId] = true;
-          }),
-        );
-      });
+        listen<{ model_id: string; error: string }>(
+          "model-download-failed",
+          (event) => {
+            const { model_id: modelId, error } = event.payload;
+            set(
+              produce((state) => {
+                delete state.downloadingModels[modelId];
+                delete state.verifyingModels[modelId];
+                delete state.downloadProgress[modelId];
+                state.error = error;
+              }),
+            );
+            notify({
+              title: i18n.t("errors.modelDownloadFailed"),
+              detail: error,
+              key: downloadNoticeKey(modelId),
+            });
+          },
+        ),
 
-      listen<string>("model-verification-completed", (event) => {
-        const modelId = event.payload;
-        set(
-          produce((state) => {
-            delete state.verifyingModels[modelId];
-          }),
-        );
-      });
+        listen<string>("model-verification-started", (event) => {
+          const modelId = event.payload;
+          set(
+            produce((state) => {
+              state.verifyingModels[modelId] = true;
+            }),
+          );
+        }),
 
-      listen<string>("model-download-cancelled", (event) => {
-        const modelId = event.payload;
-        set(
-          produce((state) => {
-            delete state.downloadingModels[modelId];
-            delete state.verifyingModels[modelId];
-            delete state.downloadProgress[modelId];
-          }),
-        );
-      });
+        listen<string>("model-verification-completed", (event) => {
+          const modelId = event.payload;
+          set(
+            produce((state) => {
+              delete state.verifyingModels[modelId];
+            }),
+          );
+        }),
 
-      listen<string>("model-deleted", () => {
-        get().loadModels();
-        get().loadCurrentModel();
-      });
+        listen<string>("model-download-cancelled", (event) => {
+          const modelId = event.payload;
+          set(
+            produce((state) => {
+              delete state.downloadingModels[modelId];
+              delete state.verifyingModels[modelId];
+              delete state.downloadProgress[modelId];
+            }),
+          );
+        }),
 
-      listen("model-state-changed", () => {
-        get().loadModels();
-        get().loadCurrentModel();
-      });
+        listen<string>("model-deleted", () => {
+          get().loadModels();
+          get().loadCurrentModel();
+        }),
 
-      listen("models-updated", () => {
-        get().loadModels();
-        get().loadCurrentModel();
-      });
+        listen("model-state-changed", () => {
+          get().loadModels();
+          get().loadCurrentModel();
+        }),
+
+        listen("models-updated", () => {
+          get().loadModels();
+          get().loadCurrentModel();
+        }),
+      ]);
 
       set({ initialized: true });
     },

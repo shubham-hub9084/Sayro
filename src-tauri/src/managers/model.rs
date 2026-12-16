@@ -1327,7 +1327,7 @@ impl ModelManager {
                 let partial_path = self.models_dir.join(format!("{}.partial", &model.filename));
                 model.is_downloaded = hf_cached_path(repo_id, revision, &model.filename).is_some()
                     || local_path.exists();
-                model.is_downloading = false;
+                model.is_downloading = downloading_ids.contains(&model.id);
                 model.partial_size = partial_path.metadata().map(|m| m.len()).unwrap_or(0);
                 // Alternate-quant entries exist only because their file was
                 // discovered on disk — the catalog offers just the default
@@ -1345,7 +1345,7 @@ impl ModelManager {
             let partial_path = self.models_dir.join(format!("{}.partial", &model.filename));
 
             model.is_downloaded = model_path.exists();
-            model.is_downloading = false;
+            model.is_downloading = downloading_ids.contains(&model.id);
 
             // Get partial file size if it exists
             if partial_path.exists() {
@@ -1834,20 +1834,23 @@ impl ModelManager {
             return Ok(());
         }
 
+        // Register a cancellation token first (atomically guarding against
+        // duplicate concurrent downloads for the same model_id).
+        let cancel_token = CancellationToken::new();
+        {
+            let mut flags = self.cancel_flags.lock().unwrap();
+            if flags.contains_key(&model_id) {
+                return Err(anyhow::anyhow!("Download already in progress for {}", model_id));
+            }
+            flags.insert(model_id.clone(), cancel_token.clone());
+        }
+
         // Mark downloading; the guard resets the flag on any error path.
         {
             let mut models = self.available_models.lock().unwrap();
             if let Some(model) = models.get_mut(&model_id) {
                 model.is_downloading = true;
             }
-        }
-
-        // Register a cancellation token so `cancel_download` can abort this
-        // transfer promptly. The guard removes it on every exit path.
-        let cancel_token = CancellationToken::new();
-        {
-            let mut flags = self.cancel_flags.lock().unwrap();
-            flags.insert(model_id.clone(), cancel_token.clone());
         }
 
         let mut cleanup = DownloadCleanup {
@@ -2296,19 +2299,23 @@ impl ModelManager {
             return Ok(());
         }
 
+        // Create cancellation token first (atomically guarding against
+        // duplicate concurrent downloads for the same model_id).
+        let cancel_token = CancellationToken::new();
+        {
+            let mut flags = self.cancel_flags.lock().unwrap();
+            if flags.contains_key(model_id) {
+                return Err(anyhow::anyhow!("Download already in progress for {}", model_id));
+            }
+            flags.insert(model_id.to_string(), cancel_token.clone());
+        }
+
         // Mark as downloading
         {
             let mut models = self.available_models.lock().unwrap();
             if let Some(model) = models.get_mut(model_id) {
                 model.is_downloading = true;
             }
-        }
-
-        // Create cancellation token for this download
-        let cancel_token = CancellationToken::new();
-        {
-            let mut flags = self.cancel_flags.lock().unwrap();
-            flags.insert(model_id.to_string(), cancel_token.clone());
         }
 
         // Guard ensures is_downloading and cancel_flags are cleaned up on every

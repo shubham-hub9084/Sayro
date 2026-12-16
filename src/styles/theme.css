@@ -1,7 +1,8 @@
 /* Sayro Design Tokens: every color the app uses comes from here.
- * Inspired by Wispr Flow, Linear, Raycast, and Apple desktop aesthetics:
- * deep charcoal surfaces, crisp soft-white ink, subtle hairline borders,
- * and a restrained indigo-blue accent paired with clean semantic status colors.
+ * Apple-inspired Light & Dark color system from the Sayro Stitch Design System:
+ * crisp neutral system grays (#F5F5F7 / #FFFFFF in Light; #1C1C1E / #2C2C2E in Dark),
+ * Apple System Blue (#005EC2 / #64B5FF) accent, 1px hairline borders,
+ * and semantic status colors.
  *
  * Tokens using color-mix() need a precomputed copy in the @supports block at
  * the end; `bun run check:color-fallbacks` verifies it.
@@ -9,25 +10,35 @@
 
 :root {
   /* Palette source of truth (light/dark pairs). */
-  --light-color-text: #0f1117;
-  --light-color-background: #f6f7f9;
+  --light-color-text: #1d1d1f;
+  --light-color-background: #f5f5f7;
   --light-color-surface: #ffffff;
-  --light-color-logo-primary: #4f46e5;
-  --light-color-logo-stroke: #1e1b4b;
+  --light-color-surface-low: #f2f2f7;
+  --light-color-surface-high: #ececf0;
+  --light-color-surface-highest: #d1d1d6;
+  --light-color-logo-primary: #005ec2;
+  --light-color-logo-stroke: #004999;
+  --light-color-secondary-container: #e8e8fa;
+  --light-color-on-secondary-container: #2c2a8e;
 
-  --dark-color-text: #f2f4f8;
-  --dark-color-background: #0b0c0f;
-  --dark-color-surface: #13151a;
-  --dark-color-logo-primary: #8b7cf6;
+  --dark-color-text: #f5f5f7;
+  --dark-color-background: #141416;
+  --dark-color-surface: #1c1c1f;
+  --dark-color-surface-low: #101012;
+  --dark-color-surface-high: #27272b;
+  --dark-color-surface-highest: #34343a;
+  --dark-color-logo-primary: #64b5ff;
+  --dark-color-secondary-container: #24263b;
+  --dark-color-on-secondary-container: #d6d5ff;
 
   /* Status colors. Each has a -wash tint below. */
-  --light-color-warning: #d97706;
-  --light-color-error: #dc2626;
-  --dark-color-warning: #fbbf24;
-  --dark-color-error: #f87171;
+  --light-color-warning: #b25000;
+  --light-color-error: #d70015;
+  --dark-color-warning: #ff9f43;
+  --dark-color-error: #ff6961;
 
-  /* Success (clean emerald). */
-  --light-color-moss: #059669;
+  /* Success (clean Apple green). */
+  --light-color-moss: #1f843b;
   --dark-color-moss: #34d399;
 
   /* Plum: ink for keycaps and picked items. */
@@ -52,27 +63,27 @@
   --light-demo-wallpaper:
     radial-gradient(
       110% 80% at 90% 105%,
-      color-mix(in srgb, var(--light-color-logo-primary) 28%, #f6f7f9) 0%,
+      color-mix(in srgb, var(--light-color-logo-primary) 24%, #f5f5f7) 0%,
       transparent 60%
     ),
     radial-gradient(
       90% 80% at 5% -5%,
-      color-mix(in srgb, #60a5fa 26%, #f6f7f9) 0%,
+      color-mix(in srgb, #64b5ff 26%, #f5f5f7) 0%,
       transparent 62%
     ),
-    color-mix(in srgb, #e0e7ff 50%, #f6f7f9);
+    color-mix(in srgb, #dcebff 50%, #f5f5f7);
   --dark-demo-wallpaper:
     radial-gradient(
       110% 80% at 90% 105%,
-      color-mix(in srgb, var(--dark-color-logo-primary) 22%, #0d0f14) 0%,
+      color-mix(in srgb, var(--dark-color-logo-primary) 22%, #141416) 0%,
       transparent 60%
     ),
     radial-gradient(
       90% 80% at 5% -5%,
-      color-mix(in srgb, #38bdf8 18%, #0d0f14) 0%,
+      color-mix(in srgb, #005ec2 24%, #141416) 0%,
       transparent 62%
     ),
-    #11131a;
+    #141416;
 
   /* Wordmark. */
   --light-color-wordmark: var(--light-color-logo-primary);
@@ -87,7 +98,7 @@
   /* Demo's recording pill ring and shadow. */
   --light-demo-pill-shadow:
     0 0 0 1px color-mix(in srgb, var(--color-background-ui) 16%, transparent),
-    0 12px 30px -10px rgba(15, 17, 23, 0.28);
+    0 12px 30px -10px rgba(29, 29, 31, 0.28);
   --dark-demo-pill-shadow:
     0 0 0 1px
       color-mix(in srgb, var(--dark-color-logo-primary) 24%, transparent),
@@ -125,15 +136,20 @@
     var(--dark-color-surface)
   );
 
-  /* Primary interactive brand accent (calm muted violet). */
-  --color-background-ui: #6e5ff0;
-  --color-mid-gray: #8b90a0;
+  /* Primary interactive brand accent (Apple System Blue). */
+  --color-background-ui: #005ec2;
+  --color-mid-gray: #6e6e73;
 
   /* Active palette — defaults to light, follows OS or `data-theme`. */
   --color-text: var(--light-color-text);
   --color-background: var(--light-color-background);
   --color-surface: var(--light-color-surface);
+  --color-surface-low: var(--light-color-surface-low);
+  --color-surface-high: var(--light-color-surface-high);
+  --color-surface-highest: var(--light-color-surface-highest);
   --color-logo-primary: var(--light-color-logo-primary);
+  --color-secondary-container: var(--light-color-secondary-container);
+  --color-on-secondary-container: var(--light-color-on-secondary-container);
   --color-warning: var(--light-color-warning);
   --color-error: var(--light-color-error);
   --color-moss: var(--light-color-moss);
@@ -151,16 +167,25 @@
   --color-warning-wash: var(--light-color-warning-wash);
   --color-error-wash: var(--light-color-error-wash);
 
-  /* Grey steps: secondary text, hints/icons, control edges, dividers, hover fill. */
-  --color-ink-2: color-mix(in srgb, var(--color-text) 62%, transparent);
-  --color-ink-3: var(--color-mid-gray);
+  /* Hairline borders and secondary text. */
+  --light-color-line: #d2d2d7;
+  --dark-color-line: #2c2c31;
+  --color-line: var(--light-color-line);
+
+  --light-color-ink-2: #66666b;
+  --dark-color-ink-2: #a1a1aa;
+  --color-ink-2: var(--light-color-ink-2);
+
+  --light-color-ink-3: #6e6e73;
+  --dark-color-ink-3: #71717a;
+  --color-ink-3: var(--light-color-ink-3);
+
   --color-line-strong: color-mix(
     in srgb,
     var(--color-mid-gray) 34%,
     transparent
   );
-  --color-line: color-mix(in srgb, var(--color-mid-gray) 14%, transparent);
-  --color-wash: color-mix(in srgb, var(--color-mid-gray) 9%, transparent);
+  --color-wash: color-mix(in srgb, var(--color-mid-gray) 10%, transparent);
   /* Edge of a picked card or option. */
   --color-plum-pick: color-mix(in srgb, var(--color-plum) 55%, transparent);
   /* Far end of a capture slot's breathing edge (KeySlot). */
@@ -172,7 +197,12 @@
     --color-text: var(--dark-color-text);
     --color-background: var(--dark-color-background);
     --color-surface: var(--dark-color-surface);
+    --color-surface-low: var(--dark-color-surface-low);
+    --color-surface-high: var(--dark-color-surface-high);
+    --color-surface-highest: var(--dark-color-surface-highest);
     --color-logo-primary: var(--dark-color-logo-primary);
+    --color-secondary-container: var(--dark-color-secondary-container);
+    --color-on-secondary-container: var(--dark-color-on-secondary-container);
     --color-warning: var(--dark-color-warning);
     --color-error: var(--dark-color-error);
     --color-moss: var(--dark-color-moss);
@@ -189,6 +219,10 @@
     --color-moss-wash: var(--dark-color-moss-wash);
     --color-warning-wash: var(--dark-color-warning-wash);
     --color-error-wash: var(--dark-color-error-wash);
+    --color-line: var(--dark-color-line);
+    --color-ink-2: var(--dark-color-ink-2);
+    --color-ink-3: var(--dark-color-ink-3);
+    --color-mid-gray: #8e8e93;
   }
 }
 
@@ -196,7 +230,12 @@
   --color-text: var(--light-color-text);
   --color-background: var(--light-color-background);
   --color-surface: var(--light-color-surface);
+  --color-surface-low: var(--light-color-surface-low);
+  --color-surface-high: var(--light-color-surface-high);
+  --color-surface-highest: var(--light-color-surface-highest);
   --color-logo-primary: var(--light-color-logo-primary);
+  --color-secondary-container: var(--light-color-secondary-container);
+  --color-on-secondary-container: var(--light-color-on-secondary-container);
   --color-warning: var(--light-color-warning);
   --color-error: var(--light-color-error);
   --color-moss: var(--light-color-moss);
@@ -213,12 +252,19 @@
   --color-moss-wash: var(--light-color-moss-wash);
   --color-warning-wash: var(--light-color-warning-wash);
   --color-error-wash: var(--light-color-error-wash);
+  --color-line: var(--light-color-line);
+  --color-ink-2: var(--light-color-ink-2);
+  --color-ink-3: var(--light-color-ink-3);
+  --color-mid-gray: #6e6e73;
 }
 
 :root[data-theme="dark"] {
   --color-text: var(--dark-color-text);
   --color-background: var(--dark-color-background);
   --color-surface: var(--dark-color-surface);
+  --color-surface-low: var(--dark-color-surface-low);
+  --color-surface-high: var(--dark-color-surface-high);
+  --color-surface-highest: var(--dark-color-surface-highest);
   --color-logo-primary: var(--dark-color-logo-primary);
   --color-warning: var(--dark-color-warning);
   --color-error: var(--dark-color-error);
@@ -236,61 +282,68 @@
   --color-moss-wash: var(--dark-color-moss-wash);
   --color-warning-wash: var(--dark-color-warning-wash);
   --color-error-wash: var(--dark-color-error-wash);
+  --color-line: var(--dark-color-line);
+  --color-ink-2: var(--dark-color-ink-2);
+  --color-ink-3: var(--dark-color-ink-3);
+  --color-mid-gray: #8e8e93;
 }
 
 /* Precomputed fallbacks for older WebKit without color-mix(). */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root {
-    --dark-color-demo-window: #1e212a;
+    --dark-color-demo-window: #252528;
     --light-demo-wallpaper:
-      radial-gradient(110% 80% at 90% 105%, #c7c5f3 0%, transparent 60%),
-      radial-gradient(90% 80% at 5% -5%, #cfe2f9 0%, transparent 62%), #ebeefc;
+      radial-gradient(110% 80% at 90% 105%, #bad1eb 0%, transparent 60%),
+      radial-gradient(90% 80% at 5% -5%, #cfe4f9 0%, transparent 62%), #e9effb;
     --dark-demo-wallpaper:
-      radial-gradient(110% 80% at 90% 105%, #272b46 0%, transparent 60%),
-      radial-gradient(90% 80% at 5% -5%, #152e3d 0%, transparent 62%), #11131a;
+      radial-gradient(110% 80% at 90% 105%, #263749 0%, transparent 60%),
+      radial-gradient(90% 80% at 5% -5%, #0f253f 0%, transparent 62%), #141416;
     --light-demo-pill-shadow:
-      0 0 0 1px rgba(79, 70, 229, 0.16), 0 12px 30px -10px rgba(15, 17, 23, 0.28);
+      0 0 0 1px rgba(0, 94, 194, 0.16), 0 12px 30px -10px rgba(29, 29, 31, 0.28);
     --dark-demo-pill-shadow:
-      0 0 0 1px rgba(129, 140, 248, 0.24), 0 12px 32px -8px rgba(0, 0, 0, 0.65);
-    --light-color-moss-wash: #e4f4ee;
-    --dark-color-moss-wash: #193232;
-    --light-color-warning-wash: #fbf0e4;
-    --dark-color-warning-wash: #352f21;
-    --light-color-error-wash: #fbe9e9;
-    --dark-color-error-wash: #35242c;
+      0 0 0 1px rgba(100, 181, 255, 0.24), 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+    --light-color-moss-wash: #e6f1e9;
+    --dark-color-moss-wash: #1f3630;
+    --light-color-warning-wash: #f6ebe3;
+    --dark-color-warning-wash: #3c2e24;
+    --light-color-error-wash: #fbe5e7;
+    --dark-color-error-wash: #3c2728;
 
-    --color-line-strong: rgba(139, 146, 165, 0.52);
-    --color-line: rgba(139, 146, 165, 0.18);
-    --color-wash: rgba(139, 146, 165, 0.1);
+    --light-color-line-strong: rgba(110, 110, 115, 0.34);
+    --dark-color-line-strong: rgba(142, 142, 147, 0.34);
+    --light-color-wash: rgba(110, 110, 115, 0.1);
+    --dark-color-wash: rgba(142, 142, 147, 0.1);
 
-    --light-color-ink-2: rgba(15, 17, 23, 0.64);
-    --dark-color-ink-2: rgba(244, 246, 250, 0.64);
-    --light-color-plum-pick: rgba(30, 27, 75, 0.55);
-    --dark-color-plum-pick: rgba(244, 246, 250, 0.55);
-    --light-color-plum-faint: rgba(30, 27, 75, 0.22);
-    --dark-color-plum-faint: rgba(244, 246, 250, 0.22);
+    --light-color-plum-pick: rgba(0, 73, 153, 0.55);
+    --dark-color-plum-pick: rgba(245, 245, 247, 0.55);
+    --light-color-plum-faint: rgba(0, 73, 153, 0.22);
+    --dark-color-plum-faint: rgba(245, 245, 247, 0.22);
 
-    --color-ink-2: var(--light-color-ink-2);
+    --color-line-strong: var(--light-color-line-strong);
+    --color-wash: var(--light-color-wash);
     --color-plum-pick: var(--light-color-plum-pick);
     --color-plum-faint: var(--light-color-plum-faint);
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-ink-2: var(--dark-color-ink-2);
+      --color-line-strong: var(--dark-color-line-strong);
+      --color-wash: var(--dark-color-wash);
       --color-plum-pick: var(--dark-color-plum-pick);
       --color-plum-faint: var(--dark-color-plum-faint);
     }
   }
 
   :root[data-theme="light"] {
-    --color-ink-2: var(--light-color-ink-2);
+    --color-line-strong: var(--light-color-line-strong);
+    --color-wash: var(--light-color-wash);
     --color-plum-pick: var(--light-color-plum-pick);
     --color-plum-faint: var(--light-color-plum-faint);
   }
 
   :root[data-theme="dark"] {
-    --color-ink-2: var(--dark-color-ink-2);
+    --color-line-strong: var(--dark-color-line-strong);
+    --color-wash: var(--dark-color-wash);
     --color-plum-pick: var(--dark-color-plum-pick);
     --color-plum-faint: var(--dark-color-plum-faint);
   }

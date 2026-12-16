@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Plus, X } from "lucide-react";
 import { notify } from "@/stores/noticeStore";
 import { useSettings } from "../../hooks/useSettings";
 import { isComposingKeyEvent } from "../../lib/utils/keyboard";
@@ -84,40 +85,35 @@ export const CustomWords: React.FC<CustomWordsProps> = React.memo(
               }
               variant="primary"
               size="md"
+              className="inline-flex items-center gap-1"
             >
-              {t("settings.advanced.customWords.add")}
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t("settings.advanced.customWords.add")}</span>
             </Button>
           </div>
         </SettingContainer>
         {customWords.length > 0 && (
           <div
-            className={`px-4 p-2 ${grouped ? "" : "rounded-lg border border-line"} flex flex-wrap gap-1`}
+            className={`px-4 py-3 ${grouped ? "" : "rounded-[12px] border border-line"} flex flex-wrap gap-2`}
           >
             {customWords.map((word) => (
-              <Button
+              <span
                 key={word}
-                onClick={() => handleRemoveWord(word)}
-                disabled={isUpdating("custom_words")}
-                variant="secondary"
-                size="sm"
-                className="inline-flex items-center gap-1 cursor-pointer"
-                aria-label={t("settings.advanced.customWords.remove", { word })}
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] bg-surface-high border border-line text-[13px] font-medium text-text"
               >
                 <span>{word}</span>
-                <svg
-                  className="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+                <button
+                  type="button"
+                  onClick={() => handleRemoveWord(word)}
+                  disabled={isUpdating("custom_words")}
+                  className="text-ink-2 hover:text-error cursor-pointer disabled:opacity-50"
+                  aria-label={t("settings.advanced.customWords.remove", {
+                    word,
+                  })}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </Button>
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              </span>
             ))}
           </div>
         )}

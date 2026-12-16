@@ -217,7 +217,23 @@ const RecordingOverlay: React.FC = () => {
       };
     };
 
-    setupEventListeners();
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+
+    setupEventListeners().then((fn) => {
+      if (cancelled) {
+        fn();
+      } else {
+        cleanup = fn;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+      clearTimeout(modelLoadTimerRef.current);
+      clearTimeout(fadeTimerRef.current);
+    };
   }, []);
 
   // Elapsed capture timer starts only once microphone samples are flowing.
@@ -315,7 +331,9 @@ const RecordingOverlay: React.FC = () => {
   const listeningRow = (showTimer: boolean, showCancel: boolean) => (
     <div className="sbase">
       <div className="sbase-l">
-        <span className={`sdot ${captureReady ? "ready" : "arming"}`} />
+        <span className={`sdot-halo ${captureReady ? "ready" : "arming"}`}>
+          <span className={`sdot ${captureReady ? "ready" : "arming"}`} />
+        </span>
       </div>
       {waveform}
       <div className="sbase-r">

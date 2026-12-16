@@ -4,6 +4,8 @@ import { ShowOverlay } from "../ShowOverlay";
 import { ModelUnloadTimeoutSetting } from "../ModelUnloadTimeout";
 import { CustomWords } from "../CustomWords";
 import { SettingsGroup } from "../../ui/SettingsGroup";
+import { SettingContainer } from "../../ui/SettingContainer";
+import { Button } from "../../ui/Button";
 import { StartHidden } from "../StartHidden";
 import { AutostartToggle } from "../AutostartToggle";
 import { ShowTrayIcon } from "../ShowTrayIcon";
@@ -30,60 +32,99 @@ import { DeveloperMode } from "../DeveloperMode";
 import { VoicePunctuation } from "../VoicePunctuation";
 import { VadBackendSelector } from "../VadBackendSelector";
 
-export const AdvancedSettings: React.FC = () => {
+interface AdvancedSettingsProps {
+  onManageCustomWords?: () => void;
+}
+
+export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
+  onManageCustomWords,
+}) => {
   const { t } = useTranslation();
   const { getSetting } = useSettings();
   const experimentalEnabled = getSetting("experimental_enabled") || false;
+  const customWordsCount = (getSetting("custom_words") ?? []).length;
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-[26px] font-semibold leading-[32px] tracking-[-0.4px] text-text">
+          {t("sidebar.advanced")}
+        </h1>
+        <p className="text-[12px] leading-[17px] text-ink-2">
+          {t("settings.advanced.subtitle", {
+            defaultValue:
+              "Hardware acceleration, desktop integration, and developer preferences.",
+          })}
+        </p>
+      </div>
       <SettingsGroup title={t("settings.advanced.groups.app")}>
-        <StartHidden descriptionMode="tooltip" grouped={true} />
-        <AutostartToggle descriptionMode="tooltip" grouped={true} />
-        <ShowTrayIcon descriptionMode="tooltip" grouped={true} />
-        <ShowOverlay descriptionMode="tooltip" grouped={true} />
-        <ModelUnloadTimeoutSetting descriptionMode="tooltip" grouped={true} />
-        <ExperimentalToggle descriptionMode="tooltip" grouped={true} />
+        <StartHidden descriptionMode="inline" grouped={true} />
+        <AutostartToggle descriptionMode="inline" grouped={true} />
+        <ShowTrayIcon descriptionMode="inline" grouped={true} />
+        <ShowOverlay descriptionMode="inline" grouped={true} />
+        <ModelUnloadTimeoutSetting descriptionMode="inline" grouped={true} />
+        <ExperimentalToggle descriptionMode="inline" grouped={true} />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.advanced.groups.output")}>
-        <PasteMethodSetting descriptionMode="tooltip" grouped={true} />
-        <TypingToolSetting descriptionMode="tooltip" grouped={true} />
-        <ClipboardHandlingSetting descriptionMode="tooltip" grouped={true} />
-        <AutoSubmit descriptionMode="tooltip" grouped={true} />
+        <PasteMethodSetting descriptionMode="inline" grouped={true} />
+        <TypingToolSetting descriptionMode="inline" grouped={true} />
+        <ClipboardHandlingSetting descriptionMode="inline" grouped={true} />
+        <AutoSubmit descriptionMode="inline" grouped={true} />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.advanced.groups.transcription")}>
-        <VoiceActivityDetection descriptionMode="tooltip" grouped={true} />
-        <LongFormChunking descriptionMode="tooltip" grouped={true} />
-        <FillerWordRemoval descriptionMode="tooltip" grouped={true} />
-        <SmartListFormatting descriptionMode="tooltip" grouped={true} />
-        <DeveloperMode descriptionMode="tooltip" grouped={true} />
-        <VoicePunctuation descriptionMode="tooltip" grouped={true} />
-        <CustomWords descriptionMode="tooltip" grouped />
-        <AppendTrailingSpace descriptionMode="tooltip" grouped={true} />
+        <VoiceActivityDetection descriptionMode="inline" grouped={true} />
+        <LongFormChunking descriptionMode="inline" grouped={true} />
+        <FillerWordRemoval descriptionMode="inline" grouped={true} />
+        <SmartListFormatting descriptionMode="inline" grouped={true} />
+        <DeveloperMode descriptionMode="inline" grouped={true} />
+        <VoicePunctuation descriptionMode="inline" grouped={true} />
+        {onManageCustomWords ? (
+          <SettingContainer
+            title={t("settings.advanced.customWords.title")}
+            description={t("settings.advanced.customWordsSummary", {
+              count: customWordsCount,
+              defaultValue: `${customWordsCount} vocabulary terms active. Manage terms in Post Processing.`,
+            })}
+            descriptionMode="inline"
+            grouped={true}
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onManageCustomWords}
+            >
+              {t("settings.advanced.manage", { defaultValue: "Manage" })}
+            </Button>
+          </SettingContainer>
+        ) : (
+          <CustomWords descriptionMode="inline" grouped />
+        )}
+        <AppendTrailingSpace descriptionMode="inline" grouped={true} />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.advanced.groups.history")}>
-        <HistoryLimit descriptionMode="tooltip" grouped={true} />
+        <HistoryLimit descriptionMode="inline" grouped={true} />
         <RecordingRetentionPeriodSelector
-          descriptionMode="tooltip"
+          descriptionMode="inline"
           grouped={true}
         />
       </SettingsGroup>
 
       {experimentalEnabled && (
         <SettingsGroup title={t("settings.advanced.groups.experimental")}>
-          <PostProcessingToggle descriptionMode="tooltip" grouped={true} />
+          <PostProcessingToggle descriptionMode="inline" grouped={true} />
           <KeyboardImplementationSelector
-            descriptionMode="tooltip"
+            descriptionMode="inline"
             grouped={true}
           />
-          <AccelerationSelector descriptionMode="tooltip" grouped={true} />
-          <LazyStreamClose descriptionMode="tooltip" grouped={true} />
-          <AirPodsMode descriptionMode="tooltip" grouped={true} />
-          <VadBackendSelector descriptionMode="tooltip" grouped={true} />
-          <LanguageDetection descriptionMode="tooltip" grouped={true} />
+          <AccelerationSelector descriptionMode="inline" grouped={true} />
+          <LazyStreamClose descriptionMode="inline" grouped={true} />
+          <AirPodsMode descriptionMode="inline" grouped={true} />
+          <VadBackendSelector descriptionMode="inline" grouped={true} />
+          <LanguageDetection descriptionMode="inline" grouped={true} />
         </SettingsGroup>
       )}
     </div>
