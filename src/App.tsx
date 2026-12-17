@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -76,7 +77,11 @@ const renderSettingsContent = (
 
   const ActiveComponent =
     SECTIONS_CONFIG[section]?.component || SECTIONS_CONFIG.general.component;
-  return <ActiveComponent />;
+  return (
+    <Suspense fallback={null}>
+      <ActiveComponent />
+    </Suspense>
+  );
 };
 
 function App() {

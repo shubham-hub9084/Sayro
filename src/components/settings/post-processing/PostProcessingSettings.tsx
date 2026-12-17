@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { RefreshCcw } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, RefreshCcw } from "lucide-react";
 import { commands, type PostProcessApiFormat } from "@/bindings";
 
 import { Alert } from "../../ui/Alert";
@@ -123,16 +123,57 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             layout="horizontal"
             grouped={true}
           >
-            <div className="flex items-center gap-2">
-              <ApiKeyField
-                value={state.apiKey}
-                onBlur={state.handleApiKeyChange}
-                placeholder={t(
-                  "settings.postProcessing.api.apiKey.placeholder",
-                )}
-                disabled={state.isApiKeyUpdating}
-                className="min-w-[320px]"
-              />
+            <div className="flex flex-col items-end gap-1.5">
+              <div className="flex items-center gap-2">
+                <ApiKeyField
+                  value={state.apiKey}
+                  onBlur={state.handleApiKeyChange}
+                  placeholder={t(
+                    "settings.postProcessing.api.apiKey.placeholder",
+                  )}
+                  disabled={state.isApiKeyUpdating}
+                  className="min-w-[260px]"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={state.handleTestConnection}
+                  disabled={
+                    state.isFetchingModels ||
+                    state.isApiKeyUpdating ||
+                    (!state.isCustomProvider && !state.apiKey.trim())
+                  }
+                >
+                  {state.isFetchingModels ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                  ) : null}
+                  {t("settings.postProcessing.api.testConnection", {
+                    defaultValue: "Test",
+                  })}
+                </Button>
+              </div>
+              {state.connectionStatus === "connected" && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+                  <CheckCircle2 className="w-3 h-3" />
+                  {state.model
+                    ? t("settings.postProcessing.api.status.connectedModel", {
+                        model: state.model,
+                        defaultValue: `Connected · ${state.model}`,
+                      })
+                    : t("settings.postProcessing.api.status.connected", {
+                        defaultValue: "Connected",
+                      })}
+                </span>
+              )}
+              {state.connectionStatus === "error" && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-400">
+                  <AlertCircle className="w-3 h-3" />
+                  {t("settings.postProcessing.api.status.failed", {
+                    defaultValue: "Connection failed — check your API key",
+                  })}
+                </span>
+              )}
             </div>
           </SettingContainer>
         </>

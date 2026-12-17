@@ -14,14 +14,33 @@ import {
 } from "lucide-react";
 import { applyTheme } from "@/lib/utils/theme";
 import { useSettings } from "../hooks/useSettings";
-import {
-  GeneralSettings,
-  AdvancedSettings,
-  HistorySettings,
-  AboutSettings,
-  PostProcessingSettings,
-  ModelsSettings,
-} from "./settings";
+import { GeneralSettings } from "./settings/general/GeneralSettings";
+
+const HistorySettings = React.lazy(() =>
+  import("./settings/history/HistorySettings").then((m) => ({
+    default: m.HistorySettings,
+  })),
+);
+const ModelsSettings = React.lazy(() =>
+  import("./settings/models/ModelsSettings").then((m) => ({
+    default: m.ModelsSettings,
+  })),
+);
+const AdvancedSettings = React.lazy(() =>
+  import("./settings/advanced/AdvancedSettings").then((m) => ({
+    default: m.AdvancedSettings,
+  })),
+);
+const PostProcessingSettings = React.lazy(() =>
+  import("./settings/post-processing/PostProcessingSettings").then((m) => ({
+    default: m.PostProcessingSettings,
+  })),
+);
+const AboutSettings = React.lazy(() =>
+  import("./settings/about/AboutSettings").then((m) => ({
+    default: m.AboutSettings,
+  })),
+);
 
 export type SidebarSection = keyof typeof SECTIONS_CONFIG;
 

@@ -29,6 +29,8 @@ type PostProcessProviderState = {
   modelOptions: ModelOption[];
   isModelUpdating: boolean;
   isFetchingModels: boolean;
+  connectionStatus: "idle" | "testing" | "connected" | "error";
+  handleTestConnection: () => void;
   handleProviderSelect: (providerId: string) => void;
   handleModelSelect: (value: string) => void;
   handleModelCreate: (value: string) => void;
@@ -95,6 +97,9 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   const isAppleProvider = selectedProvider?.id === APPLE_PROVIDER_ID;
   const [appleIntelligenceUnavailable, setAppleIntelligenceUnavailable] =
     useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<
+    "idle" | "testing" | "connected" | "error"
+  >("idle");
 
   // Use settings directly as single source of truth
   const baseUrl = selectedProvider?.base_url ?? "";
@@ -111,7 +116,9 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
 
   const fetchAndEnsureModel = useCallback(
     async (providerId: string, resetIfInvalid = false) => {
+      setConnectionStatus("testing");
       const models = await fetchPostProcessModels(providerId);
+      setConnectionStatus(models.length > 0 ? "connected" : "error");
       const currentModel = (
         settings?.post_process_models?.[providerId] ?? ""
       ).trim();
@@ -136,6 +143,7 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     async (providerId: string) => {
       // Clear error state on any selection attempt (allows dismissing the error)
       setAppleIntelligenceUnavailable(false);
+      setConnectionStatus("idle");
 
       if (providerId === selectedProviderId) return;
 
@@ -252,6 +260,11 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     void fetchAndEnsureModel(selectedProviderId);
   }, [fetchAndEnsureModel, isAppleProvider, selectedProviderId]);
 
+  const handleTestConnection = useCallback(() => {
+    if (isAppleProvider) return;
+    void fetchAndEnsureModel(selectedProviderId, false);
+  }, [fetchAndEnsureModel, isAppleProvider, selectedProviderId]);
+
   const availableModelsRaw = postProcessModelOptions[selectedProviderId] || [];
 
   const modelOptions = useMemo<ModelOption[]>(() => {
@@ -317,6 +330,8 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     modelOptions,
     isModelUpdating,
     isFetchingModels,
+    connectionStatus,
+    handleTestConnection,
     handleProviderSelect,
     handleModelSelect,
     handleModelCreate,
