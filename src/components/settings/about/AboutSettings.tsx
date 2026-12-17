@@ -115,9 +115,16 @@ export const AboutSettings: React.FC = () => {
       console.error("Failed to check/download update:", error);
       setUpdateStatus("idle");
       setDownloadProgress(0);
+      const rawMessage = error instanceof Error ? error.message : String(error);
+      const friendlyDetail = rawMessage.includes("valid release JSON")
+        ? t("updater.errors.missingManifest", {
+            defaultValue:
+              "No update manifest (latest.json) is published on GitHub yet. Publish a release with latest.json to enable automatic updates.",
+          })
+        : rawMessage;
       notify({
         title: t("footer.checkForUpdates"),
-        detail: error instanceof Error ? error.message : String(error),
+        detail: friendlyDetail,
       });
     }
   };
