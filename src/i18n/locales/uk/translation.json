@@ -702,6 +702,10 @@
         "cancel": "Скасувати",
         "selectToEdit": "Оберіть промпт вище для перегляду та редагування його деталей.",
         "createFirst": "Натисніть «Створити новий промпт» вище, щоб створити ваш перший промпт постобробки."
+      },
+      "regularDictation": {
+        "title": "Auto-correct regular dictation",
+        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {

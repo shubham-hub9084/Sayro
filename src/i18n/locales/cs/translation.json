@@ -702,6 +702,10 @@
         "cancel": "Zrušit",
         "selectToEdit": "Vyberte výše prompt, abyste zobrazili a upravili jeho podrobnosti.",
         "createFirst": "Klikněte nahoře na 'Vytvořit nový prompt' a vytvořte svůj první prompt pro následné zpracování."
+      },
+      "regularDictation": {
+        "title": "Auto-correct regular dictation",
+        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {

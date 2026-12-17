@@ -19,11 +19,11 @@ import { BaseUrlField } from "../PostProcessingSettingsApi/BaseUrlField";
 import { ApiKeyField } from "../PostProcessingSettingsApi/ApiKeyField";
 import { ModelSelect } from "../PostProcessingSettingsApi/ModelSelect";
 import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePostProcessProviderState";
-import { ShortcutInput } from "../ShortcutInput";
 import { FillerWordRemoval } from "../FillerWordRemoval";
 import { SmartListFormatting } from "../SmartListFormatting";
 import { VoicePunctuation } from "../VoicePunctuation";
 import { CustomWords } from "../CustomWords";
+import { PostProcessingToggle } from "../PostProcessingToggle";
 import { useSettings } from "../../../hooks/useSettings";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
@@ -194,7 +194,8 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
   const [draftText, setDraftText] = useState("");
 
   const prompts = getSetting("post_process_prompts") || [];
-  const selectedPromptId = getSetting("post_process_selected_prompt_id") || "";
+  const selectedPromptId =
+    getSetting("post_process_selected_prompt_id") || prompts[0]?.id || "";
   const selectedPrompt =
     prompts.find((prompt) => prompt.id === selectedPromptId) || null;
 
@@ -506,16 +507,20 @@ export const PostProcessingSettings: React.FC = () => {
         <CustomWords descriptionMode="inline" grouped={true} />
       </SettingsGroup>
 
+      <SettingsGroup
+        title={t("settings.postProcessing.ai.title", {
+          defaultValue: "AI Post Processing",
+        })}
+        description={t("settings.postProcessing.ai.combinedHint", {
+          defaultValue:
+            "Uses your main dictation shortcut automatically when online, and falls back to offline transcription when disconnected.",
+        })}
+      >
+        <PostProcessingToggle descriptionMode="inline" grouped={true} />
+      </SettingsGroup>
+
       {postProcessEnabled && (
         <>
-          <SettingsGroup title={t("settings.postProcessing.hotkey.title")}>
-            <ShortcutInput
-              shortcutId="transcribe_with_post_process"
-              descriptionMode="inline"
-              grouped={true}
-            />
-          </SettingsGroup>
-
           <SettingsGroup title={t("settings.postProcessing.api.title")}>
             <PostProcessingSettingsApi />
           </SettingsGroup>

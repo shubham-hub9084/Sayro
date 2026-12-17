@@ -702,6 +702,10 @@
         "cancel": "Mégse",
         "selectToEdit": "Válassz ki fent egy promptot a részleteinek megtekintéséhez és szerkesztéséhez.",
         "createFirst": "Az első utófeldolgozási promptod létrehozásához kattints fent az „Új prompt létrehozása” gombra."
+      },
+      "regularDictation": {
+        "title": "Auto-correct regular dictation",
+        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {

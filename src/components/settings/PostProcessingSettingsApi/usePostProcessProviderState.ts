@@ -37,6 +37,34 @@ type PostProcessProviderState = {
 
 const APPLE_PROVIDER_ID = "apple_intelligence";
 
+const RECOMMENDED_MODELS_BY_PROVIDER: Record<string, string[]> = {
+  groq: [
+    "llama-3.1-8b-instant",
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3-32b",
+    "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-120b",
+  ],
+  openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1-nano"],
+  anthropic: ["claude-3-5-haiku-latest", "claude-haiku-4-5"],
+  openrouter: ["openai/gpt-4o-mini", "meta-llama/llama-3.1-8b-instruct"],
+  cerebras: ["llama3.1-8b", "llama-3.3-70b"],
+};
+
+const NON_CHAT_MODEL_PATTERN =
+  /(whisper|orpheus|prompt-guard|safeguard|tts|embedding|moderation|rerank|dall-e|sora)/i;
+
+const pickDefaultModel = (providerId: string, models: string[]): string => {
+  const preferred = RECOMMENDED_MODELS_BY_PROVIDER[providerId] ?? [];
+  for (const candidate of preferred) {
+    const match = models.find((m) => m === candidate);
+    if (match) return match;
+  }
+  const firstChatModel = models.find((m) => !NON_CHAT_MODEL_PATTERN.test(m));
+  return firstChatModel ?? models[0] ?? "";
+};
+
 export const usePostProcessProviderState = (): PostProcessProviderState => {
   const {
     settings,
@@ -81,6 +109,29 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     }));
   }, [providers]);
 
+  const fetchAndEnsureModel = useCallback(
+    async (providerId: string, resetIfInvalid = false) => {
+      const models = await fetchPostProcessModels(providerId);
+      const currentModel = (
+        settings?.post_process_models?.[providerId] ?? ""
+      ).trim();
+      const shouldSelect =
+        models.length > 0 &&
+        (!currentModel || (resetIfInvalid && !models.includes(currentModel)));
+      if (shouldSelect) {
+        const picked = pickDefaultModel(providerId, models);
+        if (picked) {
+          void updatePostProcessModel(providerId, picked);
+        }
+      }
+    },
+    [
+      fetchPostProcessModels,
+      settings?.post_process_models,
+      updatePostProcessModel,
+    ],
+  );
+
   const handleProviderSelect = useCallback(
     async (providerId: string) => {
       // Clear error state on any selection attempt (allows dismissing the error)
@@ -112,30 +163,36 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         const hasApiKey = apiKey.trim() !== "";
 
         if (provider?.id === "custom" ? hasBaseUrl : hasApiKey) {
-          void fetchPostProcessModels(providerId);
+          void fetchAndEnsureModel(providerId);
         }
       }
     },
     [
       selectedProviderId,
       setPostProcessProvider,
-      fetchPostProcessModels,
+      fetchAndEnsureModel,
       providers,
       settings,
     ],
   );
 
   const handleBaseUrlChange = useCallback(
-    (value: string) => {
+    async (value: string) => {
       if (!selectedProvider || selectedProvider.id !== "custom") {
         return;
       }
       const trimmed = value.trim();
       if (trimmed && trimmed !== baseUrl) {
-        void updatePostProcessBaseUrl(selectedProvider.id, trimmed);
+        await updatePostProcessBaseUrl(selectedProvider.id, trimmed);
+        void fetchAndEnsureModel(selectedProvider.id, true);
       }
     },
-    [selectedProvider, baseUrl, updatePostProcessBaseUrl],
+    [
+      selectedProvider,
+      baseUrl,
+      updatePostProcessBaseUrl,
+      fetchAndEnsureModel,
+    ],
   );
 
   const handleApiFormatChange = useCallback(
@@ -148,13 +205,22 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   );
 
   const handleApiKeyChange = useCallback(
-    (value: string) => {
+    async (value: string) => {
       const trimmed = value.trim();
       if (trimmed !== apiKey) {
-        void updatePostProcessApiKey(selectedProviderId, trimmed);
+        await updatePostProcessApiKey(selectedProviderId, trimmed);
+        if (trimmed !== "" && !isAppleProvider) {
+          void fetchAndEnsureModel(selectedProviderId, true);
+        }
       }
     },
-    [apiKey, selectedProviderId, updatePostProcessApiKey],
+    [
+      apiKey,
+      selectedProviderId,
+      updatePostProcessApiKey,
+      isAppleProvider,
+      fetchAndEnsureModel,
+    ],
   );
 
   const handleModelChange = useCallback(
@@ -183,8 +249,8 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
 
   const handleRefreshModels = useCallback(() => {
     if (isAppleProvider) return;
-    void fetchPostProcessModels(selectedProviderId);
-  }, [fetchPostProcessModels, isAppleProvider, selectedProviderId]);
+    void fetchAndEnsureModel(selectedProviderId);
+  }, [fetchAndEnsureModel, isAppleProvider, selectedProviderId]);
 
   const availableModelsRaw = postProcessModelOptions[selectedProviderId] || [];
 

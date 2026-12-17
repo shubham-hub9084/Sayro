@@ -24,6 +24,13 @@ export const ApiKeyField: React.FC<ApiKeyFieldProps> = React.memo(
         value={localValue}
         onChange={(event) => setLocalValue(event.target.value)}
         onBlur={() => onBlur(localValue)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            onBlur(localValue);
+            event.currentTarget.blur();
+          }
+        }}
         placeholder={placeholder}
         variant="compact"
         disabled={disabled}

@@ -702,6 +702,10 @@
         "cancel": "ยกเลิก",
         "selectToEdit": "เลือกพรอมต์ด้านบนเพื่อดูและแก้ไขรายละเอียด",
         "createFirst": "คลิก “สร้างพรอมต์ใหม่” ด้านบนเพื่อสร้างพรอมต์แรกของคุณสำหรับการปรับแต่งข้อความ"
+      },
+      "regularDictation": {
+        "title": "Auto-correct regular dictation",
+        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {

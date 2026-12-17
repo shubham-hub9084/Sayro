@@ -249,8 +249,12 @@ async fn post_process_transcription(
         return PostProcessOutcome::Failed;
     }
 
-    let selected_prompt_id = match &settings.post_process_selected_prompt_id {
-        Some(id) => id.clone(),
+    let selected_prompt_id = match settings
+        .post_process_selected_prompt_id
+        .clone()
+        .or_else(|| settings.post_process_prompts.first().map(|p| p.id.clone()))
+    {
+        Some(id) => id,
         None => {
             debug!("Post-processing skipped because no prompt is selected");
             return PostProcessOutcome::Failed;
@@ -466,7 +470,9 @@ pub(crate) async fn process_transcription_output(
     let mut post_process_prompt: Option<String> = None;
     let mut post_process_failed = false;
 
-    if post_process {
+    let should_post_process = post_process || settings.post_process_enabled;
+
+    if should_post_process {
         // A reply that's blank once cleaned is no better than none.
         let outcome = match tokio::time::timeout(
             POST_PROCESS_TIMEOUT,
@@ -831,7 +837,10 @@ impl ShortcutAction for TranscribeAction {
                                 utils::redact_text(&transcription)
                             );
 
-                            if post_process {
+                            let should_post_process =
+                                post_process || get_settings(&ah).post_process_enabled;
+
+                            if should_post_process {
                                 if use_streaming_overlay {
                                     tm.emit_stream_working(StreamWorkKind::Polishing);
                                 } else {

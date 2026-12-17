@@ -702,6 +702,10 @@
         "cancel": "Չեղարկել",
         "selectToEdit": "Վերևում ընտրեք հրահանգ՝ դրա մանրամասները դիտելու և խմբագրելու համար։",
         "createFirst": "Վերևում սեղմեք «Ստեղծել նոր հրահանգ»՝ հետմշակման ձեր առաջին հրահանգը ստեղծելու համար։"
+      },
+      "regularDictation": {
+        "title": "Auto-correct regular dictation",
+        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {
