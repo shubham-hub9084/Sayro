@@ -57,75 +57,85 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
           })}
         </p>
       </div>
-      <SettingsGroup title={t("settings.advanced.groups.app")}>
-        <StartHidden descriptionMode="inline" grouped={true} />
-        <AutostartToggle descriptionMode="inline" grouped={true} />
-        <ShowTrayIcon descriptionMode="inline" grouped={true} />
-        <ShowOverlay descriptionMode="inline" grouped={true} />
-        <ModelUnloadTimeoutSetting descriptionMode="inline" grouped={true} />
-        <ExperimentalToggle descriptionMode="inline" grouped={true} />
-      </SettingsGroup>
+      <div data-tour-id="advanced-app-lifecycle">
+        <SettingsGroup title={t("settings.advanced.groups.app")}>
+          <StartHidden descriptionMode="inline" grouped={true} />
+          <AutostartToggle descriptionMode="inline" grouped={true} />
+          <ShowTrayIcon descriptionMode="inline" grouped={true} />
+          <div data-tour-id="advanced-overlay">
+            <ShowOverlay descriptionMode="inline" grouped={true} />
+          </div>
+          <ModelUnloadTimeoutSetting descriptionMode="inline" grouped={true} />
+          <ExperimentalToggle descriptionMode="inline" grouped={true} />
+        </SettingsGroup>
+      </div>
 
-      <SettingsGroup title={t("settings.advanced.groups.output")}>
-        <PasteMethodSetting descriptionMode="inline" grouped={true} />
-        <TypingToolSetting descriptionMode="inline" grouped={true} />
-        <ClipboardHandlingSetting descriptionMode="inline" grouped={true} />
-        <AutoSubmit descriptionMode="inline" grouped={true} />
-      </SettingsGroup>
+      <div data-tour-id="advanced-output">
+        <SettingsGroup title={t("settings.advanced.groups.output")}>
+          <PasteMethodSetting descriptionMode="inline" grouped={true} />
+          <TypingToolSetting descriptionMode="inline" grouped={true} />
+          <ClipboardHandlingSetting descriptionMode="inline" grouped={true} />
+          <AutoSubmit descriptionMode="inline" grouped={true} />
+        </SettingsGroup>
+      </div>
 
-      <SettingsGroup title={t("settings.advanced.groups.transcription")}>
-        <VoiceActivityDetection descriptionMode="inline" grouped={true} />
-        <LongFormChunking descriptionMode="inline" grouped={true} />
-        <FillerWordRemoval descriptionMode="inline" grouped={true} />
-        <SmartListFormatting descriptionMode="inline" grouped={true} />
-        <DeveloperMode descriptionMode="inline" grouped={true} />
-        <VoicePunctuation descriptionMode="inline" grouped={true} />
-        {onManageCustomWords ? (
-          <SettingContainer
-            title={t("settings.advanced.customWords.title")}
-            description={t("settings.advanced.customWordsSummary", {
-              count: customWordsCount,
-              defaultValue: `${customWordsCount} vocabulary terms active. Manage terms in Post Processing.`,
-            })}
-            descriptionMode="inline"
-            grouped={true}
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onManageCustomWords}
+      <div data-tour-id="advanced-transcription" className="space-y-6">
+        <SettingsGroup title={t("settings.advanced.groups.transcription")}>
+          <VoiceActivityDetection descriptionMode="inline" grouped={true} />
+          <LongFormChunking descriptionMode="inline" grouped={true} />
+          <FillerWordRemoval descriptionMode="inline" grouped={true} />
+          <SmartListFormatting descriptionMode="inline" grouped={true} />
+          <DeveloperMode descriptionMode="inline" grouped={true} />
+          <VoicePunctuation descriptionMode="inline" grouped={true} />
+          {onManageCustomWords ? (
+            <SettingContainer
+              title={t("settings.advanced.customWords.title")}
+              description={t("settings.advanced.customWordsSummary", {
+                count: customWordsCount,
+                defaultValue: `${customWordsCount} vocabulary terms active. Manage terms in Post Processing.`,
+              })}
+              descriptionMode="inline"
+              grouped={true}
             >
-              {t("settings.advanced.manage", { defaultValue: "Manage" })}
-            </Button>
-          </SettingContainer>
-        ) : (
-          <CustomWords descriptionMode="inline" grouped />
-        )}
-        <AppendTrailingSpace descriptionMode="inline" grouped={true} />
-      </SettingsGroup>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onManageCustomWords}
+              >
+                {t("settings.advanced.manage", { defaultValue: "Manage" })}
+              </Button>
+            </SettingContainer>
+          ) : (
+            <CustomWords descriptionMode="inline" grouped />
+          )}
+          <AppendTrailingSpace descriptionMode="inline" grouped={true} />
+        </SettingsGroup>
 
-      <SettingsGroup title={t("settings.advanced.groups.history")}>
-        <HistoryLimit descriptionMode="inline" grouped={true} />
-        <RecordingRetentionPeriodSelector
-          descriptionMode="inline"
-          grouped={true}
-        />
-      </SettingsGroup>
-
-      {experimentalEnabled && (
-        <SettingsGroup title={t("settings.advanced.groups.experimental")}>
-          <PostProcessingToggle descriptionMode="inline" grouped={true} />
-          <KeyboardImplementationSelector
+        <SettingsGroup title={t("settings.advanced.groups.history")}>
+          <HistoryLimit descriptionMode="inline" grouped={true} />
+          <RecordingRetentionPeriodSelector
             descriptionMode="inline"
             grouped={true}
           />
-          <AccelerationSelector descriptionMode="inline" grouped={true} />
-          <LazyStreamClose descriptionMode="inline" grouped={true} />
-          <AirPodsMode descriptionMode="inline" grouped={true} />
-          <VadBackendSelector descriptionMode="inline" grouped={true} />
-          <LanguageDetection descriptionMode="inline" grouped={true} />
         </SettingsGroup>
+      </div>
+
+      {experimentalEnabled && (
+        <div data-tour-id="advanced-experimental">
+          <SettingsGroup title={t("settings.advanced.groups.experimental")}>
+            <PostProcessingToggle descriptionMode="inline" grouped={true} />
+            <KeyboardImplementationSelector
+              descriptionMode="inline"
+              grouped={true}
+            />
+            <AccelerationSelector descriptionMode="inline" grouped={true} />
+            <LazyStreamClose descriptionMode="inline" grouped={true} />
+            <AirPodsMode descriptionMode="inline" grouped={true} />
+            <VadBackendSelector descriptionMode="inline" grouped={true} />
+            <LanguageDetection descriptionMode="inline" grouped={true} />
+          </SettingsGroup>
+        </div>
       )}
     </div>
   );

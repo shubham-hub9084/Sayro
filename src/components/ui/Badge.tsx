@@ -14,7 +14,7 @@ const Badge: React.FC<BadgeProps> = ({
   const variantClasses = {
     primary: "bg-background-ui text-white",
     secondary: "bg-secondary-container text-on-secondary-container",
-    success: "bg-moss text-white",
+    success: "bg-moss-wash text-moss border border-moss/25",
   };
 
   return (

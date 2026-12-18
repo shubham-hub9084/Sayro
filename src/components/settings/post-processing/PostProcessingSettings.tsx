@@ -154,7 +154,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                 </Button>
               </div>
               {state.connectionStatus === "connected" && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-moss">
                   <CheckCircle2 className="w-3 h-3" />
                   {state.model
                     ? t("settings.postProcessing.api.status.connectedModel", {
@@ -167,7 +167,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                 </span>
               )}
               {state.connectionStatus === "error" && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-400">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-error">
                   <AlertCircle className="w-3 h-3" />
                   {t("settings.postProcessing.api.status.failed", {
                     defaultValue: "Connection failed — check your API key",
@@ -528,49 +528,55 @@ export const PostProcessingSettings: React.FC = () => {
         </p>
       </div>
 
-      <SettingsGroup
-        title={t("settings.postProcessing.cleanup.title", {
-          defaultValue: "Cleanup & Formatting",
-        })}
-      >
-        <FillerWordRemoval descriptionMode="inline" grouped={true} />
-        <SmartListFormatting descriptionMode="inline" grouped={true} />
-        <VoicePunctuation descriptionMode="inline" grouped={true} />
-      </SettingsGroup>
+      <div data-tour-id="post-cleanup">
+        <SettingsGroup
+          title={t("settings.postProcessing.cleanup.title", {
+            defaultValue: "Cleanup & Formatting",
+          })}
+        >
+          <FillerWordRemoval descriptionMode="inline" grouped={true} />
+          <SmartListFormatting descriptionMode="inline" grouped={true} />
+          <VoicePunctuation descriptionMode="inline" grouped={true} />
+        </SettingsGroup>
+      </div>
 
-      <SettingsGroup
-        title={t("settings.advanced.customWords.title")}
-        description={t("settings.postProcessing.customWordsCount", {
-          count: customWordsCount,
-          defaultValue: `${customWordsCount} terms`,
-        })}
-      >
-        <CustomWords descriptionMode="inline" grouped={true} />
-      </SettingsGroup>
+      <div data-tour-id="post-custom-words">
+        <SettingsGroup
+          title={t("settings.advanced.customWords.title")}
+          description={t("settings.postProcessing.customWordsCount", {
+            count: customWordsCount,
+            defaultValue: `${customWordsCount} terms`,
+          })}
+        >
+          <CustomWords descriptionMode="inline" grouped={true} />
+        </SettingsGroup>
+      </div>
 
-      <SettingsGroup
-        title={t("settings.postProcessing.ai.title", {
-          defaultValue: "AI Post Processing",
-        })}
-        description={t("settings.postProcessing.ai.combinedHint", {
-          defaultValue:
-            "Uses your main dictation shortcut automatically when online, and falls back to offline transcription when disconnected.",
-        })}
-      >
-        <PostProcessingToggle descriptionMode="inline" grouped={true} />
-      </SettingsGroup>
+      <div data-tour-id="post-ai" className="space-y-6">
+        <SettingsGroup
+          title={t("settings.postProcessing.ai.title", {
+            defaultValue: "AI Post Processing",
+          })}
+          description={t("settings.postProcessing.ai.combinedHint", {
+            defaultValue:
+              "Uses your main dictation shortcut automatically when online, and falls back to offline transcription when disconnected.",
+          })}
+        >
+          <PostProcessingToggle descriptionMode="inline" grouped={true} />
+        </SettingsGroup>
 
-      {postProcessEnabled && (
-        <>
-          <SettingsGroup title={t("settings.postProcessing.api.title")}>
-            <PostProcessingSettingsApi />
-          </SettingsGroup>
+        {postProcessEnabled && (
+          <>
+            <SettingsGroup title={t("settings.postProcessing.api.title")}>
+              <PostProcessingSettingsApi />
+            </SettingsGroup>
 
-          <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
-            <PostProcessingSettingsPrompts />
-          </SettingsGroup>
-        </>
-      )}
+            <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
+              <PostProcessingSettingsPrompts />
+            </SettingsGroup>
+          </>
+        )}
+      </div>
     </div>
   );
 };

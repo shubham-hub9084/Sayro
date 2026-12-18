@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
 import {
+  BookOpen,
   Cog,
   FlaskConical,
   History,
@@ -39,6 +40,11 @@ const PostProcessingSettings = React.lazy(() =>
 const AboutSettings = React.lazy(() =>
   import("./settings/about/AboutSettings").then((m) => ({
     default: m.AboutSettings,
+  })),
+);
+const HelpTutorialsSettings = React.lazy(() =>
+  import("./settings/help/HelpTutorialsSettings").then((m) => ({
+    default: m.HelpTutorialsSettings,
   })),
 );
 
@@ -97,6 +103,12 @@ export const SECTIONS_CONFIG = {
     component: null,
     enabled: (settings) => settings?.debug_mode ?? false,
   },
+  tutorials: {
+    labelKey: "sidebar.tutorials",
+    icon: BookOpen,
+    component: HelpTutorialsSettings,
+    enabled: () => true,
+  },
   about: {
     labelKey: "sidebar.about",
     icon: Info,
@@ -116,20 +128,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
-  const [version, setVersion] = useState("0.10.5");
+  const [version, setVersion] = useState("0.10.8");
+  const [systemDark, setSystemDark] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      : false,
+  );
 
   useEffect(() => {
     getVersion()
       .then(setVersion)
-      .catch(() => {});
+      .catch((err) => {
+        console.warn("Failed to get app version:", err);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   const currentTheme = settings?.theme ?? "system";
   const isDark =
-    currentTheme === "dark" ||
-    (currentTheme === "system" &&
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
+    currentTheme === "dark" || (currentTheme === "system" && systemDark);
 
   const toggleTheme = () => {
     const nextTheme = isDark ? "light" : "dark";

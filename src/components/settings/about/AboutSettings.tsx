@@ -41,7 +41,7 @@ export const AboutSettings: React.FC = () => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("0.10.5");
+        setVersion("0.10.8");
       }
     };
 
@@ -166,7 +166,7 @@ export const AboutSettings: React.FC = () => {
   };
 
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-6">
+    <div data-tour-id="about-preferences" className="max-w-3xl w-full mx-auto space-y-6">
       {/* Stitch Identity Block */}
       <div className="rounded-[12px] bg-surface border border-line p-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -183,7 +183,7 @@ export const AboutSettings: React.FC = () => {
               </h1>
               {/* eslint-disable-next-line i18next/no-literal-string */}
               <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[6px] bg-surface-high border border-line text-ink-2 tabular-nums">
-                v{version || "0.10.5"}
+                v{version || "0.10.8"}
               </span>
             </div>
             <p className="text-[12px] leading-[17px] text-ink-2">
@@ -220,7 +220,7 @@ export const AboutSettings: React.FC = () => {
           grouped={true}
         >
           {/* eslint-disable-next-line i18next/no-literal-string */}
-          <span className="text-sm font-mono">v{version || "0.10.5"}</span>
+          <span className="text-sm font-mono">v{version || "0.10.8"}</span>
         </SettingContainer>
 
         <ShowWhatsNewOnUpdate descriptionMode="inline" grouped={true} />

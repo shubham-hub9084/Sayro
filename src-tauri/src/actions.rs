@@ -780,8 +780,9 @@ impl ShortcutAction for TranscribeAction {
                 } else {
                     // Save WAV concurrently with transcription
                     let sample_count = samples.len();
-                    let file_name = format!("sayro-{}.wav", chrono::Utc::now().timestamp());
+                    let file_name = format!("sayro-{}.wav", chrono::Utc::now().timestamp_millis());
                     let wav_path = hm.recordings_dir().join(&file_name);
+                    let wav_path_for_cleanup = wav_path.clone();
                     let wav_path_for_verify = wav_path.clone();
                     let samples_for_wav = samples.clone();
                     let wav_handle = tauri::async_runtime::spawn_blocking(move || {
@@ -805,6 +806,7 @@ impl ShortcutAction for TranscribeAction {
                                 Ok(()) => true,
                                 Err(e) => {
                                     error!("WAV verification failed: {}", e);
+                                    let _ = std::fs::remove_file(&wav_path_for_cleanup);
                                     false
                                 }
                             }
@@ -821,6 +823,7 @@ impl ShortcutAction for TranscribeAction {
 
                     if rm.was_cancelled_since(cancel_generation) {
                         debug!("Transcription operation cancelled before output handling");
+                        let _ = std::fs::remove_file(&wav_path_for_cleanup);
                         utils::hide_recording_overlay(&ah);
                         set_tray_state(&ah, TrayIconState::Idle);
                         return;
@@ -854,6 +857,7 @@ impl ShortcutAction for TranscribeAction {
                             .await
                             else {
                                 debug!("Transcription operation cancelled during output handling");
+                                let _ = std::fs::remove_file(&wav_path_for_cleanup);
                                 utils::hide_recording_overlay(&ah);
                                 set_tray_state(&ah, TrayIconState::Idle);
                                 return;
@@ -861,27 +865,14 @@ impl ShortcutAction for TranscribeAction {
 
                             if rm.was_cancelled_since(cancel_generation) {
                                 debug!("Transcription operation cancelled before paste");
+                                let _ = std::fs::remove_file(&wav_path_for_cleanup);
                                 utils::hide_recording_overlay(&ah);
                                 set_tray_state(&ah, TrayIconState::Idle);
                                 return;
                             }
 
-                            // Save to history if WAV was saved
-                            if wav_saved {
-                                if let Err(err) = hm.save_entry(
-                                    file_name,
-                                    transcription,
-                                    post_process,
-                                    processed.post_processed_text.clone(),
-                                    processed.post_process_prompt.clone(),
-                                    language,
-                                ) {
-                                    error!("Failed to save history entry: {}", err);
-                                }
-                            }
-
                             // The user's hook only changes what gets pasted;
-                            // history above keeps the text as produced.
+                            // history below keeps the raw/processed text as produced.
                             let Some(final_text) = complete_unless_cancelled(
                                 crate::transcription_hook::apply(&ah, processed.final_text),
                                 || rm.was_cancelled_since(cancel_generation),
@@ -889,14 +880,31 @@ impl ShortcutAction for TranscribeAction {
                             .await
                             else {
                                 debug!("Transcription operation cancelled during hook");
+                                let _ = std::fs::remove_file(&wav_path_for_cleanup);
                                 utils::hide_recording_overlay(&ah);
                                 set_tray_state(&ah, TrayIconState::Idle);
                                 return;
                             };
 
                             if final_text.is_empty() {
+                                if wav_saved {
+                                    let _ = std::fs::remove_file(&wav_path_for_cleanup);
+                                }
                                 finish_without_text(&ah, input_silent, sample_count, stop_time);
                             } else {
+                                // Save to history only when we have non-empty output and valid WAV
+                                if wav_saved {
+                                    if let Err(err) = hm.save_entry(
+                                        file_name,
+                                        transcription,
+                                        post_process,
+                                        processed.post_processed_text.clone(),
+                                        processed.post_process_prompt.clone(),
+                                        language,
+                                    ) {
+                                        error!("Failed to save history entry: {}", err);
+                                    }
+                                }
                                 let ah_clone = ah.clone();
                                 let paste_time = Instant::now();
                                 let post_process_failed = processed.post_process_failed;
@@ -1003,6 +1011,7 @@ impl ShortcutAction for TranscribeAction {
                                 debug!(
                                     "Transcription operation cancelled after transcription error"
                                 );
+                                let _ = std::fs::remove_file(&wav_path_for_cleanup);
                                 utils::hide_recording_overlay(&ah);
                                 set_tray_state(&ah, TrayIconState::Idle);
                                 return;

@@ -307,7 +307,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
                   <button
                     type="button"
                     onClick={() => void installUpdate()}
-                    className="rounded-lg bg-logo-primary px-3 py-1 text-[12px] font-medium text-white hover:bg-logo-primary/90 transition-colors cursor-pointer"
+                    className="rounded-lg bg-background-ui px-3 py-1 text-[12px] font-medium text-white hover:bg-background-ui/85 transition-colors cursor-pointer"
                   >
                     {t("updater.toast.updateNow", {
                       defaultValue: "Update Now",
@@ -327,7 +327,11 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
         </div>
       )}
       {showPortableUpdateDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+        >
           <div className="bg-background border border-line rounded-lg p-6 max-w-md w-full mx-4 space-y-4">
             <h2 className="text-base font-semibold">
               {t("footer.portableUpdateTitle")}
@@ -339,13 +343,15 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
             </p>
             <div className="flex gap-2 justify-end">
               <button
+                type="button"
                 className="px-3 py-1.5 text-sm rounded border border-line hover:bg-wash transition-colors"
                 onClick={() => setShowPortableUpdateDialog(false)}
               >
                 {t("common.close")}
               </button>
               <button
-                className="px-3 py-1.5 text-sm rounded bg-logo-primary text-white hover:bg-logo-primary/80 transition-colors"
+                type="button"
+                className="px-3 py-1.5 text-sm rounded bg-background-ui text-white hover:bg-background-ui/85 transition-colors"
                 onClick={() => {
                   void openUrl(portableInstallerUrl).catch((err) => {
                     console.error("Failed to open release URL:", err);

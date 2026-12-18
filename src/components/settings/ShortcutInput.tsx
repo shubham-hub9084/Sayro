@@ -187,7 +187,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
                   className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors cursor-pointer disabled:opacity-50 ${
                     isActive
                       ? "bg-logo-primary/15 border-logo-primary/50 text-text"
-                      : "bg-transparent border-line-soft text-ink-3 hover:text-text hover:border-line-strong"
+                      : "bg-transparent border-line text-ink-3 hover:text-text hover:border-line-strong"
                   }`}
                 >
                   {formatKeyCombination(preset, osType)}

@@ -15,7 +15,7 @@ export const ModelUnloadTimeoutSetting: React.FC<ModelUnloadTimeoutProps> = ({
   grouped = false,
 }) => {
   const { t } = useTranslation();
-  const { settings, getSetting, updateSetting } = useSettings();
+  const { settings, getSetting, updateSetting, isUpdating } = useSettings();
 
   const timeoutOptions = [
     {
@@ -58,13 +58,7 @@ export const ModelUnloadTimeoutSetting: React.FC<ModelUnloadTimeoutProps> = ({
 
   const handleChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
     const newTimeout = event.target.value as ModelUnloadTimeout;
-
-    try {
-      await commands.setModelUnloadTimeout(newTimeout);
-      updateSetting("model_unload_timeout", newTimeout);
-    } catch (error) {
-      console.error("Failed to update model unload timeout:", error);
-    }
+    await updateSetting("model_unload_timeout", newTimeout);
   };
 
   const currentValue = getSetting("model_unload_timeout") ?? "never";
@@ -88,7 +82,7 @@ export const ModelUnloadTimeoutSetting: React.FC<ModelUnloadTimeoutProps> = ({
             target: { value },
           } as React.ChangeEvent<HTMLSelectElement>)
         }
-        disabled={false}
+        disabled={isUpdating("model_unload_timeout")}
       />
     </SettingContainer>
   );

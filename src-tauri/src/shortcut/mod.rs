@@ -629,6 +629,7 @@ pub fn change_audio_feedback_volume_setting(app: AppHandle, volume: f32) -> Resu
 pub fn change_sound_theme_setting(app: AppHandle, theme: String) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
     let parsed = match theme.as_str() {
+        "flow" => SoundTheme::Flow,
         "marimba" => SoundTheme::Marimba,
         "pop" => SoundTheme::Pop,
         "custom" => SoundTheme::Custom,
@@ -1165,12 +1166,20 @@ pub fn change_post_process_base_url_setting(
     let trimmed = base_url.trim();
     let parsed = reqwest::Url::parse(trimmed)
         .map_err(|e| format!("Invalid base URL: {}", e))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("Base URL must not contain embedded credentials".to_string());
+    }
     match parsed.scheme() {
         "https" => {}
         "http" => {
-            let is_loopback = parsed
-                .host_str()
-                .is_some_and(|h| matches!(h, "localhost" | "127.0.0.1" | "::1" | "[::1]"));
+            let is_loopback = parsed.host_str().is_some_and(|h| {
+                let host = h.trim_matches(|c| c == '[' || c == ']');
+                host.eq_ignore_ascii_case("localhost")
+                    || host.ends_with(".localhost")
+                    || host
+                        .parse::<std::net::IpAddr>()
+                        .is_ok_and(|ip| ip.is_loopback())
+            });
             if !is_loopback {
                 return Err(
                     "Non-localhost HTTP URLs are not allowed; use HTTPS for remote endpoints"

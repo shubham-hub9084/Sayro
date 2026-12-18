@@ -38,30 +38,38 @@ export const GeneralSettings: React.FC = () => {
         </p>
       </div>
       <SettingsGroup title={t("settings.general.title")}>
-        <ShortcutInput shortcutId="transcribe" grouped={true} />
-        <ShortcutActivationSetting descriptionMode="inline" grouped={true} />
+        <div data-tour-id="general-shortcuts">
+          <ShortcutInput shortcutId="transcribe" grouped={true} />
+        </div>
+        <div data-tour-id="general-activation">
+          <ShortcutActivationSetting descriptionMode="inline" grouped={true} />
+        </div>
         {/* Cancel shortcut remains hidden on Linux because of dynamic shortcut instability. */}
         {!isLinux && <ShortcutInput shortcutId="cancel" grouped={true} />}
       </SettingsGroup>
-      <SettingsGroup title={t("settings.languages.title")}>
-        <PreferredLanguages descriptionMode="inline" grouped={true} />
-        {speaksChinese && (
-          <ChineseScriptSetting descriptionMode="inline" grouped={true} />
-        )}
-      </SettingsGroup>
-      <ModelSettingsCard />
-      <SettingsGroup title={t("settings.sound.title")}>
-        <MicrophoneSelector descriptionMode="inline" grouped={true} />
-        <ChannelSelector descriptionMode="inline" grouped={true} />
-        <MuteWhileRecording descriptionMode="inline" grouped={true} />
-        <AudioFeedback descriptionMode="inline" grouped={true} />
-        <OutputDeviceSelector
-          descriptionMode="inline"
-          grouped={true}
-          disabled={!audioFeedbackEnabled}
-        />
-        <VolumeSlider disabled={!audioFeedbackEnabled} />
-      </SettingsGroup>
+      <div data-tour-id="general-languages" className="space-y-6">
+        <SettingsGroup title={t("settings.languages.title")}>
+          <PreferredLanguages descriptionMode="inline" grouped={true} />
+          {speaksChinese && (
+            <ChineseScriptSetting descriptionMode="inline" grouped={true} />
+          )}
+        </SettingsGroup>
+        <ModelSettingsCard />
+      </div>
+      <div data-tour-id="general-sound">
+        <SettingsGroup title={t("settings.sound.title")}>
+          <MicrophoneSelector descriptionMode="inline" grouped={true} />
+          <ChannelSelector descriptionMode="inline" grouped={true} />
+          <MuteWhileRecording descriptionMode="inline" grouped={true} />
+          <AudioFeedback descriptionMode="inline" grouped={true} />
+          <OutputDeviceSelector
+            descriptionMode="inline"
+            grouped={true}
+            disabled={!audioFeedbackEnabled}
+          />
+          <VolumeSlider disabled={!audioFeedbackEnabled} />
+        </SettingsGroup>
+      </div>
     </div>
   );
 };

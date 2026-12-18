@@ -39,7 +39,7 @@ export const Button: React.FC<ButtonProps> = ({
     warning:
       "text-text bg-wash border-line hover:bg-warning-wash hover:border-warning focus:ring-1 focus:ring-warning",
     danger:
-      "text-white bg-error border-error hover:opacity-90 focus:ring-1 focus:ring-error",
+      "text-white bg-[#d70015] border-[#d70015] hover:bg-[#b80012] focus:ring-1 focus:ring-error",
     "danger-ghost":
       "text-error border-transparent hover:bg-error-wash focus:bg-error-wash",
     ghost:

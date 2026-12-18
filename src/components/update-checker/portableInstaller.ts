@@ -37,5 +37,7 @@ export function resolvePortableInstallerUrl(
   if (!entry || typeof entry !== "object") return PORTABLE_RELEASES_URL;
 
   const url = (entry as Record<string, unknown>).url;
-  return typeof url === "string" ? url : PORTABLE_RELEASES_URL;
+  return typeof url === "string" && url.startsWith("https://")
+    ? url
+    : PORTABLE_RELEASES_URL;
 }

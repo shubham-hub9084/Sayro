@@ -235,10 +235,12 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --color-log-surface: color-mix(in srgb, var(--color-background), black 6%);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --color-log-surface: color-mix(in srgb, var(--color-background), black 15%);
 }
 
 .container {

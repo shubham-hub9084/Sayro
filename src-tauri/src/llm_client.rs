@@ -267,6 +267,7 @@ fn shared_client(base_url: &str) -> Result<&'static reqwest::Client, String> {
         return Ok(client);
     }
     let mut builder = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .pool_idle_timeout(Duration::from_secs(30))
         .tcp_keepalive(Duration::from_secs(15))
         .connect_timeout(Duration::from_secs(10));

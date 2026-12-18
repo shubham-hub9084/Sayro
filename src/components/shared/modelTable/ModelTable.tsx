@@ -268,7 +268,10 @@ export const ModelTable: React.FC<ModelTableProps> = ({
         }`}
       >
         {/* The magnifier and input align with the marks and names columns. */}
-        <div className="flex-none border-b border-line px-[6px]">
+        <div
+          data-tour-id="models-overview"
+          className="flex-none border-b border-line px-[6px]"
+        >
           <div className="flex h-[46px] items-center gap-[4px] ps-[14px] pe-[4px]">
             <label className="flex h-full min-w-0 flex-1 cursor-text items-center gap-[10px]">
               <span className="grid w-[18px] shrink-0 place-items-center text-ink-3">
@@ -312,7 +315,10 @@ export const ModelTable: React.FC<ModelTableProps> = ({
         {!empty && (
           // Heads sit outside the list so rows only clip at the list's edge. The
           // fade starts 1px up so no row sliver shows at fractional pixels.
-          <div className="relative z-[1] flex-none bg-background px-[6px] after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-[21px] after:bg-linear-to-b after:from-background after:to-transparent after:opacity-0 after:transition-opacity group-data-scrolled/list:after:opacity-100">
+          <div
+            data-tour-id="models-local"
+            className="relative z-[1] flex-none bg-background px-[6px] after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-[21px] after:bg-linear-to-b after:from-background after:to-transparent after:opacity-0 after:transition-opacity group-data-scrolled/list:after:opacity-100"
+          >
             <div
               ref={headsRef}
               className={`${rowGrid(actions)} h-[32px] px-[14px]`}
@@ -333,7 +339,10 @@ export const ModelTable: React.FC<ModelTableProps> = ({
           </div>
         )}
         {/* ScrollThumb overlays the list so rows run full width on every platform. */}
-        <div className="group/scroll relative flex min-h-0 flex-1 flex-col">
+        <div
+          data-tour-id="models-catalog"
+          className="group/scroll relative flex min-h-0 flex-1 flex-col"
+        >
           <div
             ref={listRef}
             data-model-scroll=""

@@ -266,6 +266,8 @@
   --color-surface-high: var(--dark-color-surface-high);
   --color-surface-highest: var(--dark-color-surface-highest);
   --color-logo-primary: var(--dark-color-logo-primary);
+  --color-secondary-container: var(--dark-color-secondary-container);
+  --color-on-secondary-container: var(--dark-color-on-secondary-container);
   --color-warning: var(--dark-color-warning);
   --color-error: var(--dark-color-error);
   --color-moss: var(--dark-color-moss);

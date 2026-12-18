@@ -1,4 +1,5 @@
 import {
+  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -17,6 +18,8 @@ import "./App.css";
 import SecureInputWarning from "./components/SecureInputWarning";
 import Footer from "./components/footer";
 import { OnboardingFlow } from "./components/onboarding/OnboardingFlow";
+import { OnboardingManager } from "./components/onboarding/tour/OnboardingManager";
+import { useTourStore } from "./components/onboarding/tour/tourStore";
 import ModelMigration from "./components/onboarding/ModelMigration";
 import {
   ReplaceModel,
@@ -26,7 +29,6 @@ import {
   clearOnboardingProgress,
   type OnboardingStep as OnboardingPreviewStep,
 } from "./components/onboarding/onboardingStore";
-import { AdvancedSettings, DebugSettings, ModelsSettings } from "./components/settings";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { FileDropOverlay } from "./components/FileDropOverlay";
 import { Sidebar, SidebarSection, SECTIONS_CONFIG } from "./components/Sidebar";
@@ -46,6 +48,22 @@ type OnboardingStep =
   | "replaceModel"
   | "done";
 
+const ModelsSettings = lazy(() =>
+  import("./components/settings/models/ModelsSettings").then((m) => ({
+    default: m.ModelsSettings,
+  })),
+);
+const AdvancedSettings = lazy(() =>
+  import("./components/settings/advanced/AdvancedSettings").then((m) => ({
+    default: m.AdvancedSettings,
+  })),
+);
+const DebugSettings = lazy(() =>
+  import("./components/settings/debug/DebugSettings").then((m) => ({
+    default: m.DebugSettings,
+  })),
+);
+
 const renderSettingsContent = (
   section: SidebarSection,
   onPreviewOnboarding: (step: OnboardingPreviewStep) => void,
@@ -55,23 +73,29 @@ const renderSettingsContent = (
 ) => {
   if (section === "models") {
     return (
-      <ModelsSettings onChangeLanguages={() => onSectionChange("general")} />
+      <Suspense fallback={null}>
+        <ModelsSettings onChangeLanguages={() => onSectionChange("general")} />
+      </Suspense>
     );
   }
   if (section === "advanced") {
     return (
-      <AdvancedSettings
-        onManageCustomWords={() => onSectionChange("postprocessing")}
-      />
+      <Suspense fallback={null}>
+        <AdvancedSettings
+          onManageCustomWords={() => onSectionChange("postprocessing")}
+        />
+      </Suspense>
     );
   }
   if (section === "debug") {
     return (
-      <DebugSettings
-        onPreviewOnboarding={onPreviewOnboarding}
-        onRunOnboarding={onRunOnboarding}
-        onRunModelMigration={onRunModelMigration}
-      />
+      <Suspense fallback={null}>
+        <DebugSettings
+          onPreviewOnboarding={onPreviewOnboarding}
+          onRunOnboarding={onRunOnboarding}
+          onRunModelMigration={onRunModelMigration}
+        />
+      </Suspense>
     );
   }
 
@@ -305,7 +329,16 @@ function App() {
       </>
     );
   } else if (onboardingStep === "flow") {
-    content = <OnboardingFlow onComplete={() => setOnboardingStep("done")} />;
+    content = (
+      <OnboardingFlow
+        onComplete={() => {
+          setOnboardingStep("done");
+          if (useTourStore.getState().status === "unseen") {
+            useTourStore.getState().openWelcome();
+          }
+        }}
+      />
+    );
   } else if (onboardingStep === "permissions") {
     content = (
       <ReturningPermissions
@@ -365,6 +398,10 @@ function App() {
         {/* Fixed footer at bottom */}
         <Footer onShowHistory={showHistory} />
         <FileDropOverlay onDropped={showHistory} />
+        <OnboardingManager
+          activeSection={currentSection}
+          onSectionChange={setCurrentSection}
+        />
       </div>
     );
   }

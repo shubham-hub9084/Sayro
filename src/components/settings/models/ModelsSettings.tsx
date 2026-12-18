@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useModelStore } from "@/stores/modelStore";
 import {
@@ -50,6 +51,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
 }) => {
   const { t } = useTranslation();
   const loading = useModelStore((s) => s.loading);
+  const modelError = useModelStore((s) => s.error);
   const { facts, lists } = useModelEntries();
   const { filters, setFilters, searching, matches } = useModelFilters();
   const [more, setMore] = useState(false);
@@ -154,6 +156,11 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         )}
       </div>
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
+        {modelError && (
+          <Alert variant="error" contained className="mb-3">
+            {modelError}
+          </Alert>
+        )}
         <RetiredModelsNotice />
       </div>
       <ModelTable

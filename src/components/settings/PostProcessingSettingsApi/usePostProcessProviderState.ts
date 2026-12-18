@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useSettings } from "../../../hooks/useSettings";
+import { useSettingsStore } from "../../../stores/settingsStore";
 import {
   commands,
   type PostProcessApiFormat,
@@ -100,6 +101,7 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   const [connectionStatus, setConnectionStatus] = useState<
     "idle" | "testing" | "connected" | "error"
   >("idle");
+  const fetchSeqRef = useRef(0);
 
   // Use settings directly as single source of truth
   const baseUrl = selectedProvider?.base_url ?? "";
@@ -116,11 +118,14 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
 
   const fetchAndEnsureModel = useCallback(
     async (providerId: string, resetIfInvalid = false) => {
+      const seq = ++fetchSeqRef.current;
       setConnectionStatus("testing");
       const models = await fetchPostProcessModels(providerId);
+      if (seq !== fetchSeqRef.current) return;
       setConnectionStatus(models.length > 0 ? "connected" : "error");
+      const latestSettings = useSettingsStore.getState().settings;
       const currentModel = (
-        settings?.post_process_models?.[providerId] ?? ""
+        latestSettings?.post_process_models?.[providerId] ?? ""
       ).trim();
       const shouldSelect =
         models.length > 0 &&
@@ -132,16 +137,13 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         }
       }
     },
-    [
-      fetchPostProcessModels,
-      settings?.post_process_models,
-      updatePostProcessModel,
-    ],
+    [fetchPostProcessModels, updatePostProcessModel],
   );
 
   const handleProviderSelect = useCallback(
     async (providerId: string) => {
-      // Clear error state on any selection attempt (allows dismissing the error)
+      // Clear error state and invalidate any in-flight model fetch.
+      fetchSeqRef.current += 1;
       setAppleIntelligenceUnavailable(false);
       setConnectionStatus("idle");
 
@@ -149,11 +151,14 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
 
       // Check Apple Intelligence availability before selecting
       if (providerId === APPLE_PROVIDER_ID) {
-        const available = await commands.checkAppleIntelligenceAvailable();
-        if (!available) {
+        try {
+          const available = await commands.checkAppleIntelligenceAvailable();
+          if (!available) {
+            setAppleIntelligenceUnavailable(true);
+          }
+        } catch (err) {
+          console.warn("Apple Intelligence check failed:", err);
           setAppleIntelligenceUnavailable(true);
-          // Don't return - still set the provider so dropdown shows the selection
-          // The backend gracefully handles unavailable Apple Intelligence
         }
       }
 

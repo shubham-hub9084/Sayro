@@ -671,7 +671,16 @@ impl HistoryManager {
         Ok(())
     }
 
+    fn is_safe_file_name(file_name: &str) -> bool {
+        let mut components = std::path::Path::new(file_name).components();
+        matches!(components.next(), Some(std::path::Component::Normal(_)))
+            && components.next().is_none()
+    }
+
     pub fn get_audio_file_path(&self, file_name: &str) -> PathBuf {
+        if !Self::is_safe_file_name(file_name) {
+            return self.recordings_dir.join("__invalid_recording__");
+        }
         self.recordings_dir.join(file_name)
     }
 
@@ -693,12 +702,14 @@ impl HistoryManager {
 
         // Get the entry to find the file name
         if let Some(entry) = self.get_entry_by_id(id).await? {
-            // Delete the audio file first
-            let file_path = self.get_audio_file_path(&entry.file_name);
-            if file_path.exists() {
-                if let Err(e) = fs::remove_file(&file_path) {
-                    error!("Failed to delete audio file {}: {}", entry.file_name, e);
-                    // Continue with database deletion even if file deletion fails
+            // Delete the audio file first (only if it resolves strictly inside recordings_dir)
+            if Self::is_safe_file_name(&entry.file_name) {
+                let file_path = self.get_audio_file_path(&entry.file_name);
+                if file_path.exists() {
+                    if let Err(e) = fs::remove_file(&file_path) {
+                        error!("Failed to delete audio file {}: {}", entry.file_name, e);
+                        // Continue with database deletion even if file deletion fails
+                    }
                 }
             }
         }
