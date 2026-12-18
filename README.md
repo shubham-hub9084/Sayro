@@ -28,6 +28,33 @@
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <strong>General, Shortcuts &amp; Audio</strong><br />
+      <img src="docs/screenshots/general.png" alt="Sayro General & Shortcuts" />
+    </td>
+    <td width="50%">
+      <strong>Offline Speech Models</strong><br />
+      <img src="docs/screenshots/models.png" alt="Sayro Offline Models" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <strong>Cleanup &amp; AI Post-Processing</strong><br />
+      <img src="docs/screenshots/post-processing.png" alt="Sayro Post Processing" />
+    </td>
+    <td width="50%">
+      <strong>About &amp; Auto-Updater</strong><br />
+      <img src="docs/screenshots/about.png" alt="Sayro About & Auto-Updater" />
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Key Features
 
 ### Speech & Offline Intelligence
