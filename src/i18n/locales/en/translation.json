@@ -940,13 +940,14 @@
     "microphoneSilentTitle": "Microphone Is Silent",
     "microphoneSilent": "Your microphone sent only silence. Check that it isn't muted, or choose a different microphone in Settings.",
     "recordingFailedTitle": "Failed to Start Recording",
+    "recordingFailed": "Sayro couldn't open your microphone. Check that it isn't in use by another app or select another device in Settings.",
     "modelLoadFailed": "Sayro couldn't load this model. Try again or choose a different one.",
     "modelLoadFailedTitle": "Failed to Load Model",
     "noModelSelected": "Download or select a model in Settings > Models.",
     "noModelSelectedTitle": "No Model Selected",
     "modelDownloadFailed": "Download failed",
     "pasteFailedTitle": "Failed to Paste Text",
-    "pasteFailed": "Text could not be pasted into the active application.",
+    "pasteFailed": "Text could not be pasted into the active application. You can copy the transcript from History.",
     "pasteBlockedElevatedTitle": "Can't Paste into Admin Apps",
     "pasteBlockedElevated": "The active application is running as administrator, so Sayro can't paste into it. You can copy the transcript from History.",
     "postProcessFailedTitle": "Pasted Without Post-Processing",
@@ -954,7 +955,9 @@
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
-    "transcriptionFailedTitle": "Transcription Failed"
+    "fileTranscriptionFailed": "Sayro couldn't transcribe this file. Verify the audio format is supported and a model is available.",
+    "transcriptionFailedTitle": "Transcription Failed",
+    "transcriptionFailed": "Sayro couldn't finish transcribing that recording. Try again or check Settings > Models."
   },
   "notices": {
     "errorOne": "{{n}} error",

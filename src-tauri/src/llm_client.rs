@@ -500,7 +500,7 @@ pub async fn send_chat_completion_with_schema(
 
     let mut response = client
         .post(&url)
-        .timeout(Duration::from_secs(60))
+        .timeout(Duration::from_secs(15))
         .json(&request_body)
         .send()
         .await
@@ -530,6 +530,7 @@ pub async fn send_chat_completion_with_schema(
         request_body.reasoning = ReasoningParams::default();
         response = client
             .post(&url)
+            .timeout(Duration::from_secs(15))
             .json(&request_body)
             .send()
             .await
@@ -610,7 +611,7 @@ async fn send_anthropic_message(
 
     let response = create_client(provider, &api_key)?
         .post(&url)
-        .timeout(Duration::from_secs(60))
+        .timeout(Duration::from_secs(15))
         .json(&request_body)
         .send()
         .await
@@ -669,7 +670,19 @@ pub async fn fetch_models(
         .timeout(Duration::from_secs(15))
         .send()
         .await
-        .map_err(|e| report_reqwest_error("Failed to fetch models", &e))?;
+        .map_err(|e| {
+            let detail = report_reqwest_error("Failed to fetch models", &e);
+            log::error!("{}", detail);
+            if e.is_timeout() {
+                "The provider took too long to respond. Check your connection and try again."
+                    .to_string()
+            } else if e.is_connect() {
+                "Could not connect to the provider. Check your internet connection or base URL."
+                    .to_string()
+            } else {
+                "Could not reach the provider's model list.".to_string()
+            }
+        })?;
 
     let status = response.status();
     debug!(
@@ -683,16 +696,26 @@ pub async fn fetch_models(
             .text()
             .await
             .unwrap_or_else(|e| report_reqwest_error("Failed to read model list error", &e));
-        return Err(format!(
-            "Model list request failed ({}): {}",
-            status, error_text
-        ));
+        let snippet: String = error_text.chars().take(512).collect();
+        log::error!("Model list request failed ({}): {}", status, snippet);
+        let friendly = match status.as_u16() {
+            401 | 403 => "Authentication failed. Please verify your API key.".to_string(),
+            404 => "Model list endpoint was not found. Check the provider base URL.".to_string(),
+            429 => "Rate limit reached. Please wait a moment and try again.".to_string(),
+            300..=399 => "Provider redirected the request. Check the base URL.".to_string(),
+            500..=599 => "The provider returned a server error. Try again shortly.".to_string(),
+            _ => format!("The provider rejected the request (HTTP {}).", status.as_u16()),
+        };
+        return Err(friendly);
     }
 
     let parsed: serde_json::Value = response
         .json()
         .await
-        .map_err(|e| report_reqwest_error("Failed to parse model list response", &e))?;
+        .map_err(|e| {
+            log::error!("{}", report_reqwest_error("Failed to parse model list response", &e));
+            "Received an unexpected response from the provider.".to_string()
+        })?;
 
     let mut models = Vec::new();
 

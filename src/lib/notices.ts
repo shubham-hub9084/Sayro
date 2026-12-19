@@ -12,6 +12,7 @@ interface NoticeDisplay {
 const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   TranscriptionFailed: {
     title: "errors.transcriptionFailedTitle",
+    explanation: (t) => t("errors.transcriptionFailed"),
   },
   PasteFailed: {
     title: "errors.pasteFailedTitle",
@@ -38,6 +39,7 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   },
   RecordingFailed: {
     title: "errors.recordingFailedTitle",
+    explanation: (t) => t("errors.recordingFailed"),
   },
   ModelLoadFailed: {
     title: "errors.modelLoadFailedTitle",
@@ -53,6 +55,7 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   },
   FileTranscriptionFailed: {
     title: "errors.fileTranscriptionFailedTitle",
+    explanation: (t) => t("errors.fileTranscriptionFailed"),
   },
   FilePostProcessFailed: {
     title: "errors.filePostProcessFailedTitle",

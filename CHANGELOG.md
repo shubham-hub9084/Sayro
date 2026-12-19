@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.0.0] - 2026-12-19
+
+### Added
+- **Universal Windows Compatibility & Reliability**: Verified clean user-independent path isolation, added Windows free disk space prechecks (`GetDiskFreeSpaceExW`) before model downloads, and updated `scripts/build-release.ps1` to auto-stage MSVC C++ runtime DLLs for clean Windows machines.
+- **Corrupted Settings Recovery**: Automatically backs up invalid/corrupted `settings_store.json` files to `.corrupt-<timestamp>.bak` before restoring defaults.
+- **Plain-Language Error Notices**: Friendly user-facing explanations for recording, transcription, file transcription, paste fallback, and LLM model-list errors while preserving technical details in logs.
+
+### Changed
+- **Faster Warm Dictation**: Enabled `lazy_stream_close` by default (`30 s` idle keep-alive) to skip repeated WASAPI open/close latency on consecutive dictations.
+- **Smarter LLM Fallback & Timeout**: Lowered post-processing timeout from `60 s` to `15 s` (including reasoning-disabled retries) and restricted legacy retries to HTTP 400/422 schema rejections so offline/auth/rate-limit errors never trigger duplicate requests.
+
+### Fixed
+- **Prevented Raw JSON Pasting**: Structured-output JSON parse failures or missing `transcription` fields now fall back cleanly to the local offline transcript.
+- **GPU Load Fallback**: Preserved `ErrorKind::Backend` (plus Vulkan/OOM load errors) as `Response::BackendError` on `Request::Load` so the supervisor falls back to CPU automatically.
+- **Model Download Safety**: Added `sync_all()` before rename, atomic temp-copy-rename for bundled models, overflow-safe byte counters, stale partial cleanup on mismatched size, non-empty file checks, mirror error reporting, and a duplicate-download guard for the language detector.
+- **Audio Device Switching & Unplug Resilience**: Locked recording state during microphone changes to avoid discarding active audio, preserved saved mic preferences on temporary unplug fallback, and aligned persistence with runtime success.
+- **Clipboard & Modifier Safety**: Added 3-attempt clipboard write retries for transient Windows locks, skipped post-paste sleep on failure, logged restore failures, stopped failing already-pasted output when post-paste copy fails, and guaranteed `Ctrl`/`Shift` release on error.
+- **Clean WebView Assets & Portable Autostart**: Fixed `/sayro-icon.png` reference, added `public/favicon.ico`, skipped autostart registry writes in portable mode, and silenced Windows `os error 2` when disabling an unregistered Run key.
+
+---
+
 ## [0.10.8] - 2026-12-18
 
 ### Added

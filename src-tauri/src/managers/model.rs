@@ -1253,10 +1253,19 @@ impl ModelManager {
                 if bundled_path.exists() {
                     let user_path = self.models_dir.join(filename);
 
-                    // Only copy if user doesn't already have the model
-                    if !user_path.exists() {
+                    // Only copy if user doesn't already have a non-empty file
+                    let already_present = user_path
+                        .metadata()
+                        .map(|m| m.is_file() && m.len() > 0)
+                        .unwrap_or(false);
+                    if !already_present {
                         info!("Migrating bundled model {} to user directory", filename);
-                        fs::copy(&bundled_path, &user_path)?;
+                        let tmp_path = self.models_dir.join(format!("{}.partial", filename));
+                        fs::copy(&bundled_path, &tmp_path)?;
+                        if let Ok(f) = fs::File::open(&tmp_path) {
+                            let _ = f.sync_all();
+                        }
+                        fs::rename(&tmp_path, &user_path)?;
                         info!("Successfully migrated {}", filename);
                     }
                 }
@@ -1941,17 +1950,32 @@ impl ModelManager {
     /// [`LANGUAGE_DETECTOR_ID`] like a model.
     pub async fn download_language_detector(&self) -> Result<()> {
         let cancel_token = CancellationToken::new();
-        self.cancel_flags
-            .lock()
-            .unwrap()
-            .insert(LANGUAGE_DETECTOR_ID.to_string(), cancel_token.clone());
+        {
+            let mut flags = self.cancel_flags.lock().unwrap();
+            if flags.contains_key(LANGUAGE_DETECTOR_ID) {
+                return Err(anyhow::anyhow!(
+                    "Download already in progress for {}",
+                    LANGUAGE_DETECTOR_ID
+                ));
+            }
+            flags.insert(LANGUAGE_DETECTOR_ID.to_string(), cancel_token.clone());
+        }
+        struct DetectorCancelGuard<'a> {
+            flags: &'a Mutex<HashMap<String, CancellationToken>>,
+        }
+        impl Drop for DetectorCancelGuard<'_> {
+            fn drop(&mut self) {
+                if let Ok(mut flags) = self.flags.lock() {
+                    flags.remove(LANGUAGE_DETECTOR_ID);
+                }
+            }
+        }
+        let _guard = DetectorCancelGuard {
+            flags: &self.cancel_flags,
+        };
         let fetched = self
             .fetch_language_detector(ProgressTarget::own(LANGUAGE_DETECTOR_ID), &cancel_token)
             .await;
-        self.cancel_flags
-            .lock()
-            .unwrap()
-            .remove(LANGUAGE_DETECTOR_ID);
         if fetched? {
             let _ = self
                 .app_handle
@@ -2184,6 +2208,7 @@ impl ModelManager {
                 ));
             }
             let mut completed = false;
+            let mut mirror_errors = Vec::new();
             for mirror in mirrors {
                 info!("Falling back to mirror for {}: {}", model_id, mirror.url);
                 match self
@@ -2208,14 +2233,21 @@ impl ModelManager {
                             "Mirror download failed for {} from {}: {:?}",
                             model_id, mirror.url, e
                         );
+                        mirror_errors.push(format!("{}: {}", mirror.url, e));
                     }
                 }
             }
             if !completed {
+                let details = if mirror_errors.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", mirror_errors.join("; "))
+                };
                 return Err(anyhow::anyhow!(
-                    "Download failed from Hugging Face ({}) and {} mirror(s)",
+                    "Download failed from Hugging Face ({}) and {} mirror(s){}",
                     hf_error,
-                    mirrors.len()
+                    mirrors.len(),
+                    details
                 ));
             }
         }
@@ -2237,7 +2269,11 @@ impl ModelManager {
         let model_path = self.models_dir.join(filename);
         let partial_path = self.models_dir.join(format!("{}.partial", filename));
 
-        if model_path.exists() {
+        if model_path
+            .metadata()
+            .map(|m| m.is_file() && m.len() > 0)
+            .unwrap_or(false)
+        {
             return Ok(true);
         }
 
@@ -2289,8 +2325,12 @@ impl ModelManager {
             .models_dir
             .join(format!("{}.partial", &model_info.filename));
 
-        // Don't download if complete version already exists
-        if model_path.exists() {
+        // Don't download if complete non-empty version already exists
+        if model_path
+            .metadata()
+            .map(|m| m.is_file() && m.len() > 0)
+            .unwrap_or(false)
+        {
             // Clean up any partial file that might exist
             if partial_path.exists() {
                 let _ = fs::remove_file(&partial_path);

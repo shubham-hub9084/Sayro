@@ -15,7 +15,7 @@ const SayroTextLogo = ({
       aria-label="Sayro"
     >
       <img
-        src="/sayro-icon.png"
+        src="/icons/sayro/sayro-64.png"
         alt="Sayro"
         className="w-9 h-9 rounded-xl shrink-0 shadow-sm object-cover"
       />

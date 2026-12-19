@@ -100,10 +100,10 @@ fn finish_without_text(
 
 const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 
-/// Deadline for the whole post-processing step, retries included. The HTTP
-/// client only bounds connecting, so an endpoint that accepts the request and
-/// never answers would otherwise hold the dictation until a proxy gives up.
-const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
+/// Deadline for the whole post-processing step, retries included. Kept brisk
+/// so flaky Wi-Fi or a hanging API falls back cleanly to the local offline
+/// transcript instead of freezing dictation for a full minute.
+const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Bumped per recording session, so a late paste from an earlier session
 /// doesn't reset the tray or hide the overlay of a newer one.
@@ -388,15 +388,15 @@ async fn post_process_transcription(
                             return PostProcessOutcome::Done(result);
                         } else {
                             error!("Structured output response missing 'transcription' field");
-                            return PostProcessOutcome::Done(strip_invisible_chars(content));
+                            return PostProcessOutcome::Failed;
                         }
                     }
                     Err(e) => {
                         error!(
-                            "Failed to parse structured output JSON: {}. Returning raw content.",
+                            "Failed to parse structured output JSON: {}. Falling back to offline transcript.",
                             e
                         );
-                        return PostProcessOutcome::Done(strip_invisible_chars(content));
+                        return PostProcessOutcome::Failed;
                     }
                 }
             }
@@ -405,8 +405,25 @@ async fn post_process_transcription(
                 return PostProcessOutcome::Failed;
             }
             Err(e) => {
+                // Only fall back to legacy mode when the endpoint likely rejected
+                // structured output / json_schema (HTTP 400/422). Transport, offline,
+                // timeout, auth, rate-limit, and 5xx errors must NOT fire a second
+                // doomed request.
+                let err_lower = e.to_ascii_lowercase();
+                let is_schema_rejection = err_lower.contains("status 400")
+                    || err_lower.contains("status 422")
+                    || err_lower.contains("response_format")
+                    || err_lower.contains("json_schema")
+                    || err_lower.contains("structured");
+                if !is_schema_rejection {
+                    warn!(
+                        "Structured output failed for provider '{}' (skipping legacy retry): {}",
+                        provider.id, e
+                    );
+                    return PostProcessOutcome::Failed;
+                }
                 warn!(
-                    "Structured output failed for provider '{}': {}. Falling back to legacy mode.",
+                    "Structured output rejected by provider '{}': {}. Falling back to legacy mode.",
                     provider.id, e
                 );
                 // Fall through to legacy mode below

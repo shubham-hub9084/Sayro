@@ -19,6 +19,13 @@ use tauri_plugin_autostart::ManagerExt;
 /// startup. This mirrors the pre-existing behavior of ignoring
 /// enable()/disable() results.
 pub fn apply_autostart(app: &AppHandle, enabled: bool) {
+    // Portable installs should not register host-machine startup entries pointing
+    // to a removable/temporary executable path.
+    if crate::portable::is_portable() {
+        log::debug!("Skipping autostart update in portable mode (enabled={})", enabled);
+        return;
+    }
+
     #[cfg(target_os = "macos")]
     if macos::login_item_api_available() {
         macos::remove_plugin_launch_agent(app);
@@ -27,12 +34,23 @@ pub fn apply_autostart(app: &AppHandle, enabled: bool) {
     }
 
     let manager = app.autolaunch();
+    // Avoid calling disable() when already unregistered (Windows returns
+    // ERROR_FILE_NOT_FOUND / os error 2 when deleting an absent Run key).
+    if let Ok(is_enabled) = manager.is_enabled() {
+        if is_enabled == enabled {
+            return;
+        }
+    }
+
     let result = if enabled {
         manager.enable()
     } else {
         manager.disable()
     };
     if let Err(e) = result {
+        if !enabled && e.to_string().contains("os error 2") {
+            return;
+        }
         log::warn!(
             "Failed to apply autostart setting (enabled={}): {}",
             enabled,

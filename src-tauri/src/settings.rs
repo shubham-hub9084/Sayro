@@ -1079,7 +1079,7 @@ pub fn get_default_settings() -> AppSettings {
         app_language: default_app_language(),
         theme: default_theme(),
         experimental_enabled: false,
-        lazy_stream_close: false,
+        lazy_stream_close: true,
         airpods_mode: false,
         keyboard_implementation: KeyboardImplementation::default(),
         show_tray_icon: default_show_tray_icon(),
@@ -1154,9 +1154,50 @@ pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
     settings
 }
 
+/// If `settings_store.json` exists on disk but contains invalid/corrupted JSON,
+/// preserve a timestamped backup before `tauri-plugin-store` opens and resets it.
+fn backup_corrupt_store_if_needed(app: &AppHandle, store_rel: &std::path::Path) {
+    use tauri::Manager;
+    let resolved = if store_rel.is_absolute() {
+        store_rel.to_path_buf()
+    } else {
+        match app.path().app_data_dir() {
+            Ok(dir) => dir.join(store_rel),
+            Err(_) => return,
+        }
+    };
+    if !resolved.is_file() {
+        return;
+    }
+    let Ok(bytes) = std::fs::read(&resolved) else {
+        return;
+    };
+    if bytes.is_empty() || serde_json::from_slice::<serde_json::Value>(&bytes).is_ok() {
+        return;
+    }
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let backup = resolved.with_file_name(format!("settings_store.json.corrupt-{ts}.bak"));
+    match std::fs::rename(&resolved, &backup) {
+        Ok(()) => warn!(
+            "Settings file was corrupted and backed up to {}; restoring defaults",
+            backup.display()
+        ),
+        Err(e) => warn!(
+            "Settings file is corrupted and could not be backed up ({}): {}",
+            backup.display(),
+            e
+        ),
+    }
+}
+
 pub fn get_settings(app: &AppHandle) -> AppSettings {
+    let store_path = crate::portable::store_path(SETTINGS_STORE_PATH);
+    backup_corrupt_store_if_needed(app, &store_path);
     let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
+        .store(store_path)
         .expect("Failed to initialize store");
 
     // Settings reads also persist one-time migrations. Migration helpers are

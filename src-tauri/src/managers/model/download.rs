@@ -17,6 +17,44 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 use tauri::Emitter;
 
+/// Best-effort free disk space lookup for pre-download checks.
+#[cfg(target_os = "windows")]
+fn available_disk_space(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    extern "system" {
+        fn GetDiskFreeSpaceExW(
+            lp_directory_name: *const u16,
+            lp_free_bytes_available_to_caller: *mut u64,
+            lp_total_number_of_bytes: *mut u64,
+            lp_total_number_of_free_bytes: *mut u64,
+        ) -> i32;
+    }
+    let wide: Vec<u16> = dir
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut free_available: u64 = 0;
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut free_available,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    if ok != 0 {
+        Some(free_available)
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn available_disk_space(_dir: &Path) -> Option<u64> {
+    None
+}
+
 /// Bound on connection setup for direct HTTP downloads (mirror + URL models).
 const HTTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -264,6 +302,21 @@ impl ModelManager {
             }
         }
 
+        if let Some(expected) = expected_size {
+            let needed = expected.saturating_sub(resume_from).saturating_add(64 * 1024 * 1024);
+            if let Some(dir) = partial_path.parent() {
+                if let Some(free) = available_disk_space(dir) {
+                    if free < needed {
+                        return Err(anyhow::anyhow!(
+                            "Not enough free disk space ({:.1} MB available, {:.1} MB required). Free up space and try again.",
+                            free as f64 / (1024.0 * 1024.0),
+                            needed as f64 / (1024.0 * 1024.0),
+                        ));
+                    }
+                }
+            }
+        }
+
         if resume_from > 0 {
             info!(
                 "Resuming download of {} from byte {}",
@@ -336,19 +389,24 @@ impl ModelManager {
             }
         }
         // When the catalog pins the size, a server advertising a different
-        // total is already misbehaving — reject before writing anything.
+        // total is already misbehaving — reject before writing anything and
+        // clear any stale partial so the next retry starts clean.
         if let (Some(expected), Some(len)) = (expected_size, response.content_length()) {
-            if resume_from + len != expected {
+            let advertised = resume_from.saturating_add(len);
+            if advertised != expected {
+                if resume_from > 0 {
+                    let _ = fs::remove_file(partial_path);
+                }
                 return Err(anyhow::anyhow!(
                     "server advertises {} bytes, expected {}",
-                    resume_from + len,
+                    advertised,
                     expected
                 ));
             }
         }
 
-        let known_total =
-            expected_size.or_else(|| response.content_length().map(|l| resume_from + l));
+        let known_total = expected_size
+            .or_else(|| response.content_length().and_then(|l| resume_from.checked_add(l)));
         let total_size = known_total.unwrap_or(0);
         let mut downloaded = resume_from;
         let mut file = if resume_from > 0 {
@@ -415,7 +473,7 @@ impl ModelManager {
             // trusting it to eventually close the stream. Everything written
             // so far is tainted by a provably-misbehaving server — clear it.
             if let Some(cap) = known_total {
-                if downloaded + chunk.len() as u64 > cap {
+                if downloaded.saturating_add(chunk.len() as u64) > cap {
                     drop(file);
                     let _ = fs::remove_file(partial_path);
                     return Err(anyhow::anyhow!(
@@ -425,7 +483,7 @@ impl ModelManager {
                 }
             }
             file.write_all(&chunk)?;
-            downloaded += chunk.len() as u64;
+            downloaded = downloaded.saturating_add(chunk.len() as u64);
             if last_emit.elapsed() >= PROGRESS_THROTTLE {
                 let now = Instant::now();
                 emit_progress(downloaded, rate.sample(downloaded, now));
@@ -433,6 +491,7 @@ impl ModelManager {
             }
         }
         file.flush()?;
+        file.sync_all()?;
         drop(file);
         emit_progress(downloaded, rate.sample(downloaded, Instant::now()));
 

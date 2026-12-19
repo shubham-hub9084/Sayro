@@ -109,7 +109,13 @@ pub fn run() -> i32 {
                         session = Some(loaded);
                         Response::Loaded(info)
                     }
-                    Err(e) => Response::Error(e),
+                    Err((is_backend, msg)) => {
+                        if is_backend {
+                            Response::BackendError(msg)
+                        } else {
+                            Response::Error(msg)
+                        }
+                    }
                 }
             }
             Request::Run { options } => match session.as_mut() {
@@ -281,7 +287,7 @@ fn load(
     path: &Path,
     backend: Backend,
     selector: DeviceSelector,
-) -> Result<(Session, LoadedInfo), String> {
+) -> Result<(Session, LoadedInfo), (bool, String)> {
     let device = match selector {
         DeviceSelector::Auto => None,
         DeviceSelector::Key(key) => {
@@ -302,12 +308,18 @@ fn load(
                 .into_iter()
                 .find(|d| d.index == Some(index))
                 .ok_or_else(|| {
-                    format!("No compute device with index {index} (see --list-devices)")
+                    (
+                        false,
+                        format!("No compute device with index {index} (see --list-devices)"),
+                    )
                 })?;
             if matches!(device.device_type, DeviceType::Accel | DeviceType::Unknown) {
-                return Err(format!(
-                    "Device index {index} ({}) cannot host a model",
-                    device.kind
+                return Err((
+                    false,
+                    format!(
+                        "Device index {index} ({}) cannot host a model",
+                        device.kind
+                    ),
                 ));
             }
             Some(device)
@@ -323,10 +335,17 @@ fn load(
             ..Default::default()
         },
     )
-    .map_err(|e| format!("Failed to load model: {e}"))?;
+    .map_err(|e| {
+        let msg = format!("Failed to load model: {e}");
+        let msg_lower = msg.to_ascii_lowercase();
+        let is_backend = e.kind() == ErrorKind::Backend
+            || msg_lower.contains("out of device memory")
+            || msg_lower.contains("vulkan");
+        (is_backend, msg)
+    })?;
     let session = model
         .session()
-        .map_err(|e| format!("Failed to create session: {e}"))?;
+        .map_err(|e| (e.kind() == ErrorKind::Backend, format!("Failed to create session: {e}")))?;
     let bound = model.device().ok().map(|d| DeviceInfo::from_device(&d));
     let backend_name = model.backend();
     let info = LoadedInfo {
@@ -344,7 +363,12 @@ fn load(
         device_uuid: bound.as_ref().and_then(|d| d.device_uuid.clone()),
         capabilities: model
             .capabilities()
-            .map_err(|e| format!("Failed to read model capabilities: {e}"))?,
+            .map_err(|e| {
+                (
+                    e.kind() == ErrorKind::Backend,
+                    format!("Failed to read model capabilities: {e}"),
+                )
+            })?,
         supports_initial_prompt: model.supports(Feature::InitialPrompt),
         supports_long_form: model.supports(Feature::LongForm),
         supports_vocabulary: model.supports(Feature::Vocabulary),

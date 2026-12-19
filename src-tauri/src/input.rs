@@ -189,15 +189,18 @@ pub fn send_paste_ctrl_v(enigo: &mut Enigo, hold_ms: u64) -> Result<(), String> 
     enigo
         .key(modifier_key, enigo::Direction::Press)
         .map_err(|e| format!("Failed to press modifier key: {}", e))?;
-    enigo
+    let click_result = enigo
         .key(v_key_code, enigo::Direction::Click)
-        .map_err(|e| format!("Failed to click V key: {}", e))?;
-
-    std::thread::sleep(std::time::Duration::from_millis(hold_ms));
-
-    enigo
+        .map_err(|e| format!("Failed to click V key: {}", e));
+    if click_result.is_ok() {
+        std::thread::sleep(std::time::Duration::from_millis(hold_ms));
+    }
+    let release_result = enigo
         .key(modifier_key, enigo::Direction::Release)
-        .map_err(|e| format!("Failed to release modifier key: {}", e))?;
+        .map_err(|e| format!("Failed to release modifier key: {}", e));
+
+    click_result?;
+    release_result?;
 
     Ok(())
 }
@@ -218,21 +221,26 @@ pub fn send_paste_ctrl_shift_v(enigo: &mut Enigo, hold_ms: u64) -> Result<(), St
     enigo
         .key(modifier_key, enigo::Direction::Press)
         .map_err(|e| format!("Failed to press modifier key: {}", e))?;
-    enigo
-        .key(Key::Shift, enigo::Direction::Press)
-        .map_err(|e| format!("Failed to press Shift key: {}", e))?;
-    enigo
+    if let Err(e) = enigo.key(Key::Shift, enigo::Direction::Press) {
+        let _ = enigo.key(modifier_key, enigo::Direction::Release);
+        return Err(format!("Failed to press Shift key: {}", e));
+    }
+    let click_result = enigo
         .key(v_key_code, enigo::Direction::Click)
-        .map_err(|e| format!("Failed to click V key: {}", e))?;
-
-    std::thread::sleep(std::time::Duration::from_millis(hold_ms));
-
-    enigo
+        .map_err(|e| format!("Failed to click V key: {}", e));
+    if click_result.is_ok() {
+        std::thread::sleep(std::time::Duration::from_millis(hold_ms));
+    }
+    let shift_release = enigo
         .key(Key::Shift, enigo::Direction::Release)
-        .map_err(|e| format!("Failed to release Shift key: {}", e))?;
-    enigo
+        .map_err(|e| format!("Failed to release Shift key: {}", e));
+    let mod_release = enigo
         .key(modifier_key, enigo::Direction::Release)
-        .map_err(|e| format!("Failed to release modifier key: {}", e))?;
+        .map_err(|e| format!("Failed to release modifier key: {}", e));
+
+    click_result?;
+    shift_release?;
+    mod_release?;
 
     Ok(())
 }
@@ -254,15 +262,18 @@ pub fn send_paste_shift_insert(enigo: &mut Enigo, hold_ms: u64) -> Result<(), St
     enigo
         .key(Key::Shift, enigo::Direction::Press)
         .map_err(|e| format!("Failed to press Shift key: {}", e))?;
-    enigo
+    let click_result = enigo
         .key(insert_key_code, enigo::Direction::Click)
-        .map_err(|e| format!("Failed to click Insert key: {}", e))?;
-
-    std::thread::sleep(std::time::Duration::from_millis(hold_ms));
-
-    enigo
+        .map_err(|e| format!("Failed to click Insert key: {}", e));
+    if click_result.is_ok() {
+        std::thread::sleep(std::time::Duration::from_millis(hold_ms));
+    }
+    let release_result = enigo
         .key(Key::Shift, enigo::Direction::Release)
-        .map_err(|e| format!("Failed to release Shift key: {}", e))?;
+        .map_err(|e| format!("Failed to release Shift key: {}", e));
+
+    click_result?;
+    release_result?;
 
     Ok(())
 }

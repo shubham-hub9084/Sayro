@@ -9,10 +9,10 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ConfPath = Join-Path $RepoRoot "src-tauri\tauri.conf.json"
 $Conf = Get-Content $ConfPath -Raw | ConvertFrom-Json
 $Version = $Conf.version
-$KeyPath = "$env:USERPROFILE\.tauri\sayro.key"
+$KeyPath = if ($env:TAURI_SIGNING_KEY_PATH) { $env:TAURI_SIGNING_KEY_PATH } else { "$env:USERPROFILE\.tauri\sayro.key" }
 
 if (-not (Test-Path $KeyPath)) {
-    throw "Signing key not found at $KeyPath. Keep your Sayro private key at that path."
+    throw "Signing key not found at $KeyPath. Set TAURI_SIGNING_KEY_PATH or keep your Sayro private key at that path."
 }
 
 $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $KeyPath -Raw
@@ -22,6 +22,33 @@ $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
 $env:Path = "$([Environment]::GetEnvironmentVariable('Path', 'Machine'));$([Environment]::GetEnvironmentVariable('Path', 'User'))"
 if (-not $env:VULKAN_SDK) {
     $env:VULKAN_SDK = [Environment]::GetEnvironmentVariable("VULKAN_SDK", "Machine")
+}
+
+# Stage MSVC C++ runtime DLLs so installers run on clean Windows machines
+# without requiring the user to pre-install VC++ 2015-2022 Redistributable.
+if (-not $env:HANDY_VC_REDIST_DIRS) {
+    $VsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $VsWhere) {
+        $VsPath = & $VsWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1
+        if ($VsPath) {
+            $RedistRoot = Join-Path $VsPath "VC\Redist\MSVC"
+            if (Test-Path $RedistRoot) {
+                $LatestVer = Get-ChildItem $RedistRoot -Directory | Where-Object { $_.Name -match '^\d+\.' } | Sort-Object Name -Descending | Select-Object -First 1
+                if ($LatestVer) {
+                    $Dirs = @(
+                        (Join-Path $LatestVer.FullName "x64\Microsoft.VC143.CRT"),
+                        (Join-Path $LatestVer.FullName "x64\Microsoft.VC143.OpenMP"),
+                        (Join-Path $LatestVer.FullName "x64\Microsoft.VC145.CRT"),
+                        (Join-Path $LatestVer.FullName "x64\Microsoft.VC145.OpenMP")
+                    ) | Where-Object { Test-Path $_ }
+                    if ($Dirs.Count -gt 0) {
+                        $env:HANDY_VC_REDIST_DIRS = ($Dirs -join ";")
+                        Write-Host "Using HANDY_VC_REDIST_DIRS: $env:HANDY_VC_REDIST_DIRS"
+                    }
+                }
+            }
+        }
+    }
 }
 
 # Build signed NSIS installer without CI-only Azure Trusted Signing
@@ -34,6 +61,14 @@ try {
 } finally {
     Pop-Location
     Remove-Item $Override -ErrorAction SilentlyContinue
+}
+
+# Sanity-check MSVC runtime DLLs were staged for clean-machine compatibility
+$ReleaseDir = Join-Path $RepoRoot "src-tauri\target\release"
+foreach ($dll in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")) {
+    if (-not (Test-Path (Join-Path $ReleaseDir $dll)) -and -not (Test-Path (Join-Path $RepoRoot "src-tauri\transcribe-libs\$dll"))) {
+        Write-Warning "Missing $dll in build output - installer may fail on clean Windows PCs without VC++ Redistributable."
+    }
 }
 
 $NsisDir = Join-Path $RepoRoot "src-tauri\target\release\bundle\nsis"

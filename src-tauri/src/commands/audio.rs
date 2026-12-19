@@ -170,15 +170,6 @@ pub fn open_microphone_privacy_settings() -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn update_microphone_mode(app: AppHandle, always_on: bool) -> Result<(), String> {
-    // Update settings (fast, stays inline)
-    let mut settings = get_settings(&app);
-    settings.always_on_microphone = always_on;
-    write_settings(&app, settings);
-
-    // Update the audio manager mode. update_mode can stop/start the cpal stream
-    // (blocking CoreAudio) and takes the manager std mutexes — run it on a
-    // blocking thread, NOT inline on the webview/main run loop (a slow device
-    // open/close would freeze the UI).
     let rm = app.state::<Arc<AudioRecordingManager>>().inner().clone();
     let new_mode = if always_on {
         MicrophoneMode::AlwaysOn
@@ -186,10 +177,16 @@ pub async fn update_microphone_mode(app: AppHandle, always_on: bool) -> Result<(
         MicrophoneMode::OnDemand
     };
 
+    // Apply runtime mode first; persist only if the audio manager succeeds.
     tokio::task::spawn_blocking(move || rm.update_mode(new_mode))
         .await
         .map_err(|e| format!("audio task join failed: {}", e))?
-        .map_err(|e| format!("Failed to update microphone mode: {}", e))
+        .map_err(|e| format!("Failed to update microphone mode: {}", e))?;
+
+    let mut settings = get_settings(&app);
+    settings.always_on_microphone = always_on;
+    write_settings(&app, settings);
+    Ok(())
 }
 
 #[tauri::command]
@@ -234,7 +231,10 @@ pub async fn get_available_microphones() -> Result<Vec<AudioDevice>, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_selected_microphone(app: AppHandle, device_name: String) -> Result<(), String> {
+    // Save previous setting so we can roll back if the runtime stream switch fails
+    // (for example, while recording is active).
     let mut settings = get_settings(&app);
+    let previous = settings.selected_microphone.clone();
     settings.selected_microphone = if device_name == "default" {
         None
     } else {
@@ -242,14 +242,18 @@ pub async fn set_selected_microphone(app: AppHandle, device_name: String) -> Res
     };
     write_settings(&app, settings);
 
-    // Update the audio manager to use the new device. update_selected_device
-    // can restart the cpal stream (blocking CoreAudio) — run it on a blocking
-    // thread, not inline on the webview/main run loop.
     let rm = app.state::<Arc<AudioRecordingManager>>().inner().clone();
-    tokio::task::spawn_blocking(move || rm.update_selected_device())
+    let result = tokio::task::spawn_blocking(move || rm.update_selected_device())
         .await
-        .map_err(|e| format!("audio task join failed: {}", e))?
-        .map_err(|e| format!("Failed to update selected device: {}", e))
+        .map_err(|e| format!("audio task join failed: {}", e))
+        .and_then(|r| r.map_err(|e| format!("Failed to update selected device: {}", e)));
+
+    if result.is_err() {
+        let mut rollback = get_settings(&app);
+        rollback.selected_microphone = previous;
+        write_settings(&app, rollback);
+    }
+    result
 }
 
 #[tauri::command]

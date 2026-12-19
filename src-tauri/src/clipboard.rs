@@ -54,10 +54,19 @@ fn write_text_to_clipboard(app_handle: &AppHandle, text: &str) -> Result<(), Str
         return write_clipboard_via_wl_copy(text);
     }
 
-    app_handle
-        .clipboard()
-        .write_text(text)
-        .map_err(|e| format!("Failed to write to clipboard: {}", e))
+    let mut last_err = String::new();
+    for attempt in 0..3 {
+        match app_handle.clipboard().write_text(text) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                last_err = e.to_string();
+                if attempt < 2 {
+                    std::thread::sleep(Duration::from_millis(25 * (attempt + 1)));
+                }
+            }
+        }
+    }
+    Err(format!("Failed to write to clipboard: {}", last_err))
 }
 
 fn finish_clipboard_paste(
@@ -65,7 +74,9 @@ fn finish_clipboard_paste(
     paste_delay_after_ms: u64,
     restore_clipboard: impl FnOnce(),
 ) -> Result<(), String> {
-    std::thread::sleep(Duration::from_millis(paste_delay_after_ms));
+    if paste_result.is_ok() && paste_delay_after_ms > 0 {
+        std::thread::sleep(Duration::from_millis(paste_delay_after_ms));
+    }
     restore_clipboard();
     paste_result
 }
@@ -149,13 +160,19 @@ fn paste_via_clipboard(
         // an image is only restored when the clipboard held no text at all, which is
         // the case that used to silently wipe screenshots.
         if let Some(clipboard_content) = saved_text {
-            let _ = write_text_to_clipboard(app_handle, &clipboard_content);
+            if let Err(e) = write_text_to_clipboard(app_handle, &clipboard_content) {
+                log::warn!("Failed to restore clipboard text: {e}");
+            }
         } else if let Some(image) = saved_image {
             info!("Restoring image to clipboard");
-            let _ = clipboard.write_image(&image);
+            if let Err(e) = clipboard.write_image(&image) {
+                log::warn!("Failed to restore clipboard image: {e}");
+            }
         } else {
             // Nothing was there to begin with — don't leave the transcription behind.
-            let _ = clipboard.clear();
+            if let Err(e) = clipboard.clear() {
+                log::warn!("Failed to clear clipboard after paste: {e}");
+            }
         }
         #[cfg(target_os = "linux")]
         if let Some(saved) = saved_primary {
@@ -1015,7 +1032,9 @@ fn paste_as_configured(
 
     // After pasting, optionally copy to clipboard based on settings
     if settings.clipboard_handling == ClipboardHandling::CopyToClipboard {
-        write_text_to_clipboard(&app_handle, &text)?;
+        if let Err(error) = write_text_to_clipboard(&app_handle, &text) {
+            log::warn!("Paste succeeded, but copying transcript to clipboard failed: {error}");
+        }
     }
 
     Ok(())
