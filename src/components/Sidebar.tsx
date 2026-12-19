@@ -128,7 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
-  const [version, setVersion] = useState("0.10.8");
+  const [version, setVersion] = useState("1.0.0");
   const [systemDark, setSystemDark] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -193,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={section.id}
               type="button"
               onClick={() => onSectionChange(section.id)}
-              className={`group flex gap-2.5 items-center px-2.5 py-2 w-full rounded-[10px] text-start cursor-pointer transition-all duration-150 border active:scale-[0.97] ${
+              className={`group flex gap-2.5 items-center h-9 px-2.5 w-full rounded-[10px] text-start cursor-pointer transition-colors duration-150 border focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60 ${
                 isActive
                   ? "bg-surface-high border-line text-text font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
                   : "border-transparent text-ink-2 hover:text-text hover:bg-surface"
@@ -211,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               />
               <span
-                className="text-[13px] leading-none truncate"
+                className="text-[13px] leading-[18px] truncate"
                 title={t(section.labelKey)}
               >
                 {t(section.labelKey)}
@@ -224,17 +224,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={toggleTheme}
-          className="w-full flex items-center justify-between px-2.5 py-2 rounded-[10px] text-ink-2 hover:bg-surface hover:text-text transition-all duration-150 active:scale-[0.97] cursor-pointer"
+          className="w-full h-9 flex items-center justify-between px-2.5 rounded-[10px] border border-transparent text-ink-2 hover:bg-surface hover:text-text transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60"
         >
-          <span className="text-[12px] font-normal">
+          <span className="text-[13px] leading-[18px] font-normal">
             {isDark
               ? t("sidebar.lightTheme", { defaultValue: "Light Theme" })
               : t("sidebar.darkTheme", { defaultValue: "Dark Theme" })}
           </span>
           {isDark ? (
-            <Sun className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Sun className="w-4 h-4 shrink-0 text-ink-3" aria-hidden="true" />
           ) : (
-            <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Moon className="w-4 h-4 shrink-0 text-ink-3" aria-hidden="true" />
           )}
         </button>
       </div>

@@ -103,7 +103,7 @@ export const HelpTutorialsSettings: React.FC = () => {
             size="sm"
             onClick={() => launchTour("all")}
           >
-            <Play className="h-3.5 w-3.5 mr-1.5" />
+            <Play className="h-3.5 w-3.5" />
             {t("tour.help.startFullTour", {
               defaultValue: "Start Product Tour",
             })}
@@ -146,11 +146,11 @@ export const HelpTutorialsSettings: React.FC = () => {
                   size="sm"
                   onClick={() => launchTour(sec.id)}
                 >
-                  <Icon className="h-3.5 w-3.5 mr-1.5" />
+                  <Icon className="h-3.5 w-3.5" />
                   <span>
                     {t("tour.help.openGuide", { defaultValue: "Start Guide" })}
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </SettingContainer>

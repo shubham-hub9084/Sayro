@@ -183,7 +183,7 @@ export const AboutSettings: React.FC = () => {
               </h1>
               {/* eslint-disable-next-line i18next/no-literal-string */}
               <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[6px] bg-surface-high border border-line text-ink-2 tabular-nums">
-                v{version || "0.10.8"}
+                v{version || "1.0.0"}
               </span>
             </div>
             <p className="text-[12px] leading-[17px] text-ink-2">
@@ -220,13 +220,13 @@ export const AboutSettings: React.FC = () => {
           grouped={true}
         >
           {/* eslint-disable-next-line i18next/no-literal-string */}
-          <span className="text-sm font-mono">v{version || "0.10.8"}</span>
+          <span className="text-sm font-mono">v{version || "1.0.0"}</span>
         </SettingContainer>
 
         <ShowWhatsNewOnUpdate descriptionMode="inline" grouped={true} />
 
         <AppDataDirectory descriptionMode="inline" grouped={true} />
-        <LogDirectory grouped={true} />
+        <LogDirectory descriptionMode="inline" grouped={true} />
       </SettingsGroup>
     </div>
   );

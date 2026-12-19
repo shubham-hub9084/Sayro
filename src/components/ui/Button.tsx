@@ -21,7 +21,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    "font-medium rounded-[10px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 cursor-pointer";
+    "inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 font-medium rounded-[10px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/70 transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 cursor-pointer";
 
   const variantClasses = {
     primary:
@@ -47,9 +47,9 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const sizeClasses = {
-    sm: "px-2 py-1 text-xs",
-    md: "px-4 py-[5px] text-sm",
-    lg: "px-4 py-2 text-base",
+    sm: "h-8 px-3 text-[12px] leading-none",
+    md: "h-9 px-3.5 text-[13px] leading-none",
+    lg: "h-10 px-4 text-[14px] leading-none",
   };
 
   return (

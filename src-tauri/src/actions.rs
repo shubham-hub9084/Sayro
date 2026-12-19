@@ -1,6 +1,8 @@
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
-use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
+use crate::audio_feedback::{
+    cancel_feedback_sound, play_feedback_sound, play_feedback_sound_blocking, SoundType,
+};
 use crate::audio_toolkit::VadPolicy;
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
@@ -722,9 +724,10 @@ impl ShortcutAction for TranscribeAction {
 
     fn stop(&self, app: &AppHandle, binding_id: &str, _shortcut_str: &str) {
         // Prevent a slow microphone from emitting a ready event or start chime
-        // after the user has already requested stop.
+        // after the user has already requested stop, and stop any in-flight chime.
         app.state::<Arc<AudioRecordingManager>>()
             .invalidate_recording_readiness();
+        cancel_feedback_sound();
 
         // Unregister the cancel shortcut when transcription stops
         shortcut::unregister_cancel_shortcut(app);

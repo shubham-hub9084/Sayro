@@ -7,8 +7,28 @@ use rodio::DeviceSinkBuilder;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
+use std::time::Duration;
 use tauri::{AppHandle, Manager};
+
+/// Bumped whenever a new feedback sound starts or playback is cancelled.
+/// Any older in-flight sound checks this counter and stops immediately so
+/// rapid start/stop taps (or long themes like marimba/pop) never overlap.
+static FEEDBACK_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+/// Cancels any currently playing feedback chime without blocking.
+pub fn cancel_feedback_sound() {
+    FEEDBACK_GENERATION.fetch_add(1, Ordering::AcqRel);
+}
+
+fn begin_feedback_sound() -> u64 {
+    FEEDBACK_GENERATION.fetch_add(1, Ordering::AcqRel) + 1
+}
+
+fn is_feedback_current(generation: u64) -> bool {
+    FEEDBACK_GENERATION.load(Ordering::Acquire) == generation
+}
 
 pub enum SoundType {
     Start,
@@ -74,32 +94,45 @@ pub fn play_test_sound(app: &AppHandle, sound_type: SoundType) {
 }
 
 fn play_sound_async(app: &AppHandle, path: PathBuf) {
+    let generation = begin_feedback_sound();
     let app_handle = app.clone();
     thread::spawn(move || {
-        if let Err(e) = play_sound_at_path(&app_handle, path.as_path()) {
+        if !is_feedback_current(generation) {
+            return;
+        }
+        if let Err(e) = play_sound_at_path(&app_handle, path.as_path(), generation) {
             error!("Failed to play sound '{}': {}", path.display(), e);
         }
     });
 }
 
 fn play_sound_blocking(app: &AppHandle, path: &Path) {
-    if let Err(e) = play_sound_at_path(app, path) {
+    let generation = begin_feedback_sound();
+    if let Err(e) = play_sound_at_path(app, path, generation) {
         error!("Failed to play sound '{}': {}", path.display(), e);
     }
 }
 
-fn play_sound_at_path(app: &AppHandle, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+fn play_sound_at_path(
+    app: &AppHandle,
+    path: &Path,
+    generation: u64,
+) -> Result<(), Box<dyn std::error::Error>> {
     let settings = settings::get_settings(app);
     let volume = settings.audio_feedback_volume;
     let selected_device = settings.selected_output_device.clone();
-    play_audio_file(path, selected_device, volume)
+    play_audio_file(path, selected_device, volume, generation)
 }
 
 fn play_audio_file(
     path: &std::path::Path,
     selected_device: Option<String>,
     volume: f32,
+    generation: u64,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    if !is_feedback_current(generation) {
+        return Ok(());
+    }
     let sink_builder = if let Some(device_name) = selected_device {
         if device_name == "Default" {
             debug!("Using default device");
@@ -123,6 +156,10 @@ fn play_audio_file(
         DeviceSinkBuilder::from_default_device()?
     };
 
+    if !is_feedback_current(generation) {
+        return Ok(());
+    }
+
     // rodio defaults to a fixed 2048-frame buffer, which some Bluetooth
     // outputs reject (#2524).
     let device_sink = sink_builder
@@ -130,12 +167,44 @@ fn play_audio_file(
         .open_stream()?;
     let mixer = device_sink.mixer();
 
+    if !is_feedback_current(generation) {
+        return Ok(());
+    }
+
     let file = File::open(path)?;
     let buf_reader = BufReader::new(file);
 
     let player = rodio::play(mixer, buf_reader)?;
     player.set_volume(volume);
-    player.sleep_until_end();
+    while !player.empty() {
+        if !is_feedback_current(generation) {
+            player.stop();
+            break;
+        }
+        thread::sleep(Duration::from_millis(15));
+    }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancelling_or_starting_supersedes_previous_feedback_sound() {
+        let first = begin_feedback_sound();
+        assert!(is_feedback_current(first));
+
+        cancel_feedback_sound();
+        assert!(!is_feedback_current(first));
+
+        let second = begin_feedback_sound();
+        assert!(!is_feedback_current(first));
+        assert!(is_feedback_current(second));
+
+        let third = begin_feedback_sound();
+        assert!(!is_feedback_current(second));
+        assert!(is_feedback_current(third));
+    }
 }

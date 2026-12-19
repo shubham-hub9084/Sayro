@@ -90,10 +90,10 @@ export const Dropdown: React.FC<DropdownProps> = ({
       <button
         type="button"
         ref={triggerRef}
-        className={`px-3 py-[6px] text-[13px] font-medium bg-background border border-line rounded-lg min-w-[196px] w-full text-start grid grid-cols-[1fr_auto] gap-2 items-center transition-colors duration-150 ${
+        className={`h-9 px-3 text-[13px] font-medium text-text bg-background border border-line rounded-[10px] min-w-[196px] w-full text-start grid grid-cols-[1fr_auto] gap-2 items-center transition-colors duration-150 ${
           disabled
             ? "opacity-45 cursor-not-allowed"
-            : `${hover} cursor-pointer ${tone === "neutral" ? "hover:border-line-strong" : "hover:border-line-strong"} focus:outline-none focus-visible:border-logo-primary`
+            : `${hover} cursor-pointer hover:border-line-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/50 focus-visible:border-logo-primary`
         }`}
         onClick={handleToggle}
         disabled={disabled}
@@ -116,7 +116,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
       </button>
       {isOpen && !disabled && (
         <div
-          className={`absolute ${placement === "above" ? "bottom-full mb-1" : "top-full mt-1"} bg-background border border-line rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto p-1 ${
+          className={`absolute ${placement === "above" ? "bottom-full mb-1.5" : "top-full mt-1.5"} bg-surface border border-line rounded-[10px] shadow-lg z-50 max-h-60 overflow-y-auto p-1 animate-drop ${
             menuClassName ?? "left-0 right-0"
           }`}
         >

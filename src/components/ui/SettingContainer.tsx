@@ -35,8 +35,8 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   );
 
   const containerClasses = grouped
-    ? "px-4 py-3"
-    : "px-4 py-3 rounded-xl border border-line bg-surface";
+    ? "px-4 py-3.5"
+    : "px-4 py-3.5 rounded-[12px] border border-line bg-surface";
 
   if (layout === "stacked") {
     if (descriptionMode === "tooltip") {
@@ -44,7 +44,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={containerClasses}>
           <div className="flex items-center gap-2 mb-2">
             <h3
-              className={`text-[13.5px] font-medium text-text ${disabled ? "opacity-45" : ""}`}
+              className={`text-[13.5px] font-medium leading-[19px] text-text ${disabled ? "opacity-45" : ""}`}
             >
               {title}
             </h3>
@@ -59,7 +59,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
       <div className={containerClasses}>
         <div className="mb-2">
           <h3
-            className={`text-[13px] font-medium leading-[18px] text-text ${disabled ? "opacity-45" : ""}`}
+            className={`text-[13.5px] font-medium leading-[19px] text-text ${disabled ? "opacity-45" : ""}`}
           >
             {title}
           </h3>
@@ -91,7 +91,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={titleClasses}>
           <div className="flex items-center gap-2">
             <h3
-              className={`text-[13.5px] font-medium text-text ${disabled ? "opacity-45" : ""}`}
+              className={`text-[13.5px] font-medium leading-[19px] text-text ${disabled ? "opacity-45" : ""}`}
             >
               {title}
             </h3>
@@ -108,7 +108,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
       <div className={titleClasses}>
         <div className="flex items-center gap-2">
           <h3
-            className={`text-[13px] font-medium leading-[18px] text-text ${disabled ? "opacity-45" : ""}`}
+            className={`text-[13.5px] font-medium leading-[19px] text-text ${disabled ? "opacity-45" : ""}`}
           >
             {title}
           </h3>
