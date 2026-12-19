@@ -19,7 +19,8 @@
     "postProcessing": "Постобработка",
     "history": "История",
     "debug": "Отстраняване",
-    "about": "За приложението"
+    "about": "За приложението",
+    "tutorials": "Help & Tutorials"
   },
   "onboarding": {
     "customModelDescription": "Не се поддържа официално",
@@ -702,10 +703,6 @@
         "cancel": "Отказ",
         "selectToEdit": "Изберете подкана по-горе, за да видите и редактирате подробностите ѝ.",
         "createFirst": "Натиснете „Нова подкана“ по-горе, за да създадете първата си подкана за постобработка."
-      },
-      "regularDictation": {
-        "title": "Auto-correct regular dictation",
-        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {
@@ -957,7 +954,10 @@
     "filePostProcessFailedTitle": "Транскрибирано без постобработка",
     "filePostProcessFailed": "Постобработката не завърши, затова транскрипцията беше запазена без промени.",
     "fileTranscriptionFailedTitle": "Неуспешна транскрипция на файла",
-    "transcriptionFailedTitle": "Неуспешна транскрипция"
+    "transcriptionFailedTitle": "Неуспешна транскрипция",
+    "recordingFailed": "Sayro couldn't open your microphone. Check that it isn't in use by another app or select another device in Settings.",
+    "fileTranscriptionFailed": "Sayro couldn't transcribe this file. Verify the audio format is supported and a model is available.",
+    "transcriptionFailed": "Sayro couldn't finish transcribing that recording. Try again or check Settings > Models."
   },
   "notices": {
     "errorOne": "{{n}} грешка",

@@ -19,7 +19,8 @@
     "postProcessing": "معالجة لاحقة",
     "history": "السجل",
     "debug": "تصحيح الأخطاء",
-    "about": "حول"
+    "about": "حول",
+    "tutorials": "Help & Tutorials"
   },
   "onboarding": {
     "customModelDescription": "غير مدعوم رسميًا",
@@ -702,10 +703,6 @@
         "cancel": "إلغاء",
         "selectToEdit": ".اختر مطالبة أعلاه لعرض وتعديل تفاصيلها",
         "createFirst": ".انقر على 'إنشاء مطالبة جديدة' أعلاه لإنشاء أول مطالبة معالجة لاحقة لك"
-      },
-      "regularDictation": {
-        "title": "Auto-correct regular dictation",
-        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {
@@ -957,7 +954,10 @@
     "filePostProcessFailedTitle": "نُسخ بدون معالجة لاحقة",
     "filePostProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا حُفظ النص المنسوخ كما هو.",
     "fileTranscriptionFailedTitle": "فشل التفريغ النصي للملف",
-    "transcriptionFailedTitle": "فشل التفريغ النصي"
+    "transcriptionFailedTitle": "فشل التفريغ النصي",
+    "recordingFailed": "Sayro couldn't open your microphone. Check that it isn't in use by another app or select another device in Settings.",
+    "fileTranscriptionFailed": "Sayro couldn't transcribe this file. Verify the audio format is supported and a model is available.",
+    "transcriptionFailed": "Sayro couldn't finish transcribing that recording. Try again or check Settings > Models."
   },
   "notices": {
     "errorOne": "{{n}} خطأ",

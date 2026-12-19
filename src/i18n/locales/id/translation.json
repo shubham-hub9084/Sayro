@@ -19,7 +19,8 @@
     "postProcessing": "Pascaproses",
     "history": "Riwayat",
     "debug": "Debug",
-    "about": "Tentang"
+    "about": "Tentang",
+    "tutorials": "Help & Tutorials"
   },
   "onboarding": {
     "customModelDescription": "Tidak didukung secara resmi",
@@ -702,10 +703,6 @@
         "cancel": "Batal",
         "selectToEdit": "Pilih prompt di atas untuk melihat dan mengedit detailnya.",
         "createFirst": "Klik 'Buat Prompt Baru' di atas untuk membuat prompt pascaproses pertama Anda."
-      },
-      "regularDictation": {
-        "title": "Auto-correct regular dictation",
-        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {
@@ -957,7 +954,10 @@
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
-    "transcriptionFailedTitle": "Transkripsi Gagal"
+    "transcriptionFailedTitle": "Transkripsi Gagal",
+    "recordingFailed": "Sayro couldn't open your microphone. Check that it isn't in use by another app or select another device in Settings.",
+    "fileTranscriptionFailed": "Sayro couldn't transcribe this file. Verify the audio format is supported and a model is available.",
+    "transcriptionFailed": "Sayro couldn't finish transcribing that recording. Try again or check Settings > Models."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

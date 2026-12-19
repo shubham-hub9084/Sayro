@@ -19,7 +19,8 @@
     "postProcessing": "Postprocessament",
     "history": "Historial",
     "debug": "Depuració",
-    "about": "Quant a"
+    "about": "Quant a",
+    "tutorials": "Help & Tutorials"
   },
   "onboarding": {
     "customModelDescription": "Sense suport oficial",
@@ -702,10 +703,6 @@
         "cancel": "Cancel·leu",
         "selectToEdit": "Seleccioneu una indicació more amunt per veure'n i editar-ne els detalls.",
         "createFirst": "Feu clic a «Creeu una indicació nova» més amunt per crear la primera indicació de postprocessament."
-      },
-      "regularDictation": {
-        "title": "Auto-correct regular dictation",
-        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {
@@ -957,7 +954,10 @@
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
-    "transcriptionFailedTitle": "La transcripció ha fallat"
+    "transcriptionFailedTitle": "La transcripció ha fallat",
+    "recordingFailed": "Sayro couldn't open your microphone. Check that it isn't in use by another app or select another device in Settings.",
+    "fileTranscriptionFailed": "Sayro couldn't transcribe this file. Verify the audio format is supported and a model is available.",
+    "transcriptionFailed": "Sayro couldn't finish transcribing that recording. Try again or check Settings > Models."
   },
   "notices": {
     "errorOne": "{{n}} error",

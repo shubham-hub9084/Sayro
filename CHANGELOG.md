@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.0.1] - 2026-12-19
+
+### Changed
+- **Floating Pill & Sound Sync**: Tightened floating pill entrance (`320–340 ms` spring pop-in, `300 ms` morph) to align with `flow` feedback chimes and warm-mic start timing.
+- **UI/UX Polish**: Fixed vertical button wrapping in **Help & Tutorials**, fixed sidebar `"History"` descender clipping, unified `H3` row labels (`13.5 px / 19 px lh`), aligned sidebar/control heights & `10 px` radii, lifted dark-mode muted text contrast (`#94949e`), and aligned **About** directory rows.
+
+### Fixed
+- **Overlapping Feedback Chimes**: Added `FEEDBACK_GENERATION` cancellation so rapid taps (`<300 ms`), `Stop`, and `Escape` immediately cut off any in-flight start chime (eliminating overlap across `flow`, `pop`, and `marimba`).
+- **Translation Consistency CI**: Synced all 28 locale files with `en/translation.json` (added missing `sidebar.tutorials` and `errors.*` keys, removed 2 obsolete `regularDictation` keys).
+
+---
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

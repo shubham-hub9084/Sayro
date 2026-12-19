@@ -19,7 +19,8 @@
     "postProcessing": "Հետմշակում",
     "history": "Պատմություն",
     "debug": "Վրիպազերծում",
-    "about": "Ծրագրի մասին"
+    "about": "Ծրագրի մասին",
+    "tutorials": "Help & Tutorials"
   },
   "onboarding": {
     "customModelDescription": "Պաշտոնապես չի աջակցվում",
@@ -702,10 +703,6 @@
         "cancel": "Չեղարկել",
         "selectToEdit": "Վերևում ընտրեք հրահանգ՝ դրա մանրամասները դիտելու և խմբագրելու համար։",
         "createFirst": "Վերևում սեղմեք «Ստեղծել նոր հրահանգ»՝ հետմշակման ձեր առաջին հրահանգը ստեղծելու համար։"
-      },
-      "regularDictation": {
-        "title": "Auto-correct regular dictation",
-        "description": "Automatically run LLM post-processing on your main dictation shortcut too, so grammar and sentence errors are fixed without a separate hotkey."
       }
     },
     "history": {
@@ -957,7 +954,10 @@
     "filePostProcessFailedTitle": "Տառադարձվեց առանց հետմշակման",
     "filePostProcessFailed": "Հետմշակումը չավարտվեց, ուստի տառադարձումը պահպանվեց ինչպես կա։",
     "fileTranscriptionFailedTitle": "Ֆայլի տառադարձումը ձախողվեց",
-    "transcriptionFailedTitle": "Տառադարձումը ձախողվեց"
+    "transcriptionFailedTitle": "Տառադարձումը ձախողվեց",
+    "recordingFailed": "Sayro couldn't open your microphone. Check that it isn't in use by another app or select another device in Settings.",
+    "fileTranscriptionFailed": "Sayro couldn't transcribe this file. Verify the audio format is supported and a model is available.",
+    "transcriptionFailed": "Sayro couldn't finish transcribing that recording. Try again or check Settings > Models."
   },
   "notices": {
     "errorOne": "{{n}} սխալ",
