@@ -6,7 +6,7 @@ Need help installing, configuring, or troubleshooting **Sayro** on Windows? Use 
 
 1. **Check Your Sayro Version & Paths**
    Open **Settings → About** to view:
-   - Installed version (`0.10.x`)
+   - Installed version (`1.0.x`)
    - App Data / Models directory (`%APPDATA%\com.pais.handy` or `<exe_dir>\Data` in Portable mode)
    - Logs directory (click **Open** to inspect recent log entries)
 
@@ -15,8 +15,9 @@ Need help installing, configuring, or troubleshooting **Sayro** on Windows? Use 
 
 ## Common Windows Issues
 
-### Installer & SmartScreen Warnings
-- If Windows SmartScreen displays *"Windows protected your PC"*, click **More info → Run anyway** (early community releases may not carry an EV Authenticode certificate yet).
+### Installer, SmartScreen & Smart App Control Warnings
+- **Windows SmartScreen** (*"Windows protected your PC"*): click **More info → Run anyway** on early community releases until Windows Authenticode signing is active.
+- **Windows 11 Smart App Control** (*"Smart App Control blocked an app that may be unsafe"*): Smart App Control blocks all unsigned `.exe` files without a *"Run anyway"* button. While Sayro applies for free open-source Authenticode signing via **SignPath Foundation** (see [CODE_SIGNING_POLICY.md](./CODE_SIGNING_POLICY.md)), the installer can only run on PCs where Smart App Control is off (**Windows Security → App & browser control → Smart App Control settings**). *Note: Windows 11 typically prevents turning Smart App Control back on without resetting Windows.*
 - Always download installers directly from the official [GitHub Releases](https://github.com/shubham-hub9084/Sayro/releases) page.
 
 ### Model Download Interrupted or Fails

@@ -19,8 +19,8 @@ Security fixes are applied to the latest release line:
 
 | Version | Supported |
 | --- | --- |
-| `0.10.x` (Latest) | Yes |
-| `< 0.10.6` | Please upgrade to latest |
+| `1.0.x` (Latest) | Yes |
+| `< 1.0.0` | Please upgrade to latest |
 
 ## Reporting a Vulnerability
 

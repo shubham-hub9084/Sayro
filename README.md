@@ -62,7 +62,7 @@ Sayro is distributed as a native **Windows 10/11 (64-bit)** installer so you can
 
 1. Open the [Latest GitHub Release](https://github.com/shubham-hub9084/Sayro/releases/latest).
 2. Download `Sayro_<version>_x64-setup.exe` under **Assets**.
-3. Run the installer. *(If Windows SmartScreen shows a warning on a fresh community release, click **More info → Run anyway**.)*
+3. Run the installer. *(If **Windows SmartScreen** shows a warning on an unsigned community release, click **More info → Run anyway**. On Windows 11 PCs with **Smart App Control** turned On, unsigned installers are blocked without a "Run anyway" button until SignPath Foundation code signing is enabled — see [CODE_SIGNING_POLICY.md](./CODE_SIGNING_POLICY.md) and [SUPPORT.md](./SUPPORT.md).)*
 4. Follow the guided Windows setup steps.
 5. Launch **Sayro** from the Start Menu or Desktop shortcut.
 6. Complete the interactive **First-Time Product Tour** to download a speech model and configure your global hotkey (`Ctrl + Space` by default).
@@ -199,5 +199,6 @@ Visit [SUPPORT.md](./SUPPORT.md) for common fixes, or open an issue using our st
 - [Contributing Guide (`CONTRIBUTING.md`)](./CONTRIBUTING.md) — Pull request workflow and checks
 - [Support & Troubleshooting (`SUPPORT.md`)](./SUPPORT.md) — Common Windows & model troubleshooting
 - [Security Policy (`SECURITY.md`)](./SECURITY.md) — Privacy details and vulnerability reporting
+- [Code Signing Policy (`CODE_SIGNING_POLICY.md`)](./CODE_SIGNING_POLICY.md) — Build provenance, roles & SignPath Foundation signing policy
 - [Code of Conduct (`CODE_OF_CONDUCT.md`)](./CODE_OF_CONDUCT.md) — Community participation standards
 - [License (`LICENSE`)](./LICENSE) — MIT License
