@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
@@ -12,6 +12,15 @@ import type {
 } from "@/bindings";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import i18n, { syncLanguageFromSettings } from "@/i18n";
+import {
+  OVERLAY_PREFS_EVENT,
+  PILL_ACCENT_GLOW,
+  PILL_ACCENT_HEX,
+  PILL_PRESETS,
+  readOverlayPrefs,
+  type OverlayPrefs,
+} from "@/lib/utils/overlayPrefs";
+import { syncThemeFromSettings } from "@/lib/utils/theme";
 import { noticeDisplay } from "@/lib/notices";
 import type { ModelStateEvent } from "@/lib/types/events";
 import { getLanguageDirection } from "@/lib/utils/rtl";
@@ -27,40 +36,52 @@ type OverlayState =
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
 
-// Number of reactive bars in the waveform (the simple, smoothed style shared by
-// every overlay form). Mic levels arrive as 16 FFT buckets; we take the first N.
+// Number of reactive bars in the waveform (mic levels arrive as 16 FFT buckets).
 const WAVE_BARS = 9;
 
+// Map all 16 speech FFT buckets onto 9 symmetric center-weighted bars so core
+// vocal energy pumps through the center and harmonics ripple outward.
+const BAR_BUCKETS: readonly (readonly number[])[] = [
+  [12, 13, 14, 15],
+  [8, 9, 10, 11],
+  [4, 5, 6],
+  [1, 2, 3],
+  [0, 1, 2, 3],
+  [2, 3, 4],
+  [5, 6, 7],
+  [8, 9, 10, 11],
+  [12, 13, 14, 15],
+];
+
+// Slight outer taper gives a natural vocal-envelope silhouette while keeping
+// every bar genuinely reactive to its own frequency band.
+const BAR_GAIN = [0.78, 0.9, 1.0, 1.12, 1.22, 1.12, 1.0, 0.9, 0.78] as const;
+
+const NOISE_FLOOR = 0.035;
+
 // Only call out a model load in the Live preview once it has run this long.
-// Warm loads finish in well under this (~0.2s on Apple Silicon, ~1.5s on a
-// Windows CPU backend), so the common case never flashes a loading notice while
-// the user is speaking; cold loads can take 40s+.
 const SLOW_MODEL_LOAD_MS = 2000;
 
-// Matches the delay in `hide_recording_overlay`, so a notice can fade out.
-const OVERLAY_FADE_MS = 300;
+// Synced with `hide_recording_overlay` in `src-tauri/src/overlay.rs` (480ms)
+// so the full liquid merge-back closing animation finishes before hiding.
+const OVERLAY_FADE_MS = 480;
 
 // 13px padding on each side, the 16px badge and its 7px gap.
 const NOTICE_PILL_CHROME = 49;
 
 const RecordingOverlay: React.FC = () => {
   const { t } = useTranslation();
+  const gooId = `sayro-pill-goo-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const [gooActive, setGooActive] = useState(false);
+  const gooTimerRef = useRef<ReturnType<typeof setTimeout>>();
+
   const [isVisible, setIsVisible] = useState(false);
   const [state, setState] = useState<OverlayState>("recording");
-  // `Stream::play()` returning does not mean hardware callbacks are flowing.
-  // Stay visually in an arming state until the backend processes the first
-  // actual microphone sample chunk.
+  const [prefs, setPrefs] = useState<OverlayPrefs>(() => readOverlayPrefs());
   const [captureReady, setCaptureReady] = useState(false);
-  // Recording starts while the model loads in the background. Say so, otherwise
-  // a cold start looks like an empty Live preview that ignores speech, then a
-  // hung "Transcribing..." spinner. Once recording stops, any in-flight load is
-  // the wait, so the working label reflects it immediately; the Live notice
-  // waits for the load to be slow so fast loads don't flash it mid-speech.
   const [modelLoading, setModelLoading] = useState(false);
   const [modelLoadSlow, setModelLoadSlow] = useState(false);
   const modelLoadTimerRef = useRef<ReturnType<typeof setTimeout>>();
-  // Latched per Live session: once the loading notice has opened the panel, keep
-  // it open after the load so it doesn't collapse and reopen when text arrives.
   const [loadNoticeShown, setLoadNoticeShown] = useState(false);
   const [levels, setLevels] = useState<number[]>(Array(WAVE_BARS).fill(0));
   const [streamText, setStreamText] = useState<StreamTextEvent>({
@@ -69,25 +90,15 @@ const RecordingOverlay: React.FC = () => {
   });
   const [phase, setPhase] = useState<StreamPhase>("listening");
   const [workKind, setWorkKind] = useState<StreamWorkKind>("transcribing");
-  const [elapsed, setElapsed] = useState(0);
-  // Bumped on each new streaming session so the Live card remounts fresh (replays
-  // the pop-in, and never animates in from the previous panel's open size).
   const [session, setSession] = useState(0);
-  // Overlay placement (top vs bottom of the screen). The Live panel grows downward
-  // from a top overlay (oldest line under the pill) and upward from a bottom one.
   const [position, setPosition] = useState<"top" | "bottom">("bottom");
-  // True once live text overflows the cap. A top overlay fades its top edge only
-  // while overflowing, so the resting first line stays crisp flush under the pill.
   const [overflowing, setOverflowing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [noticeWidth, setNoticeWidth] = useState<number>();
   const noticeProbeRef = useRef<HTMLSpanElement>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const smoothedLevelsRef = useRef<number[]>(Array(16).fill(0));
-  // Live-text scroll-back: the text region "sticks" to the newest line while the
-  // user is at the bottom; if they scroll up to read history, auto-follow pauses
-  // until they scroll back down.
+  const smoothedLevelsRef = useRef<number[]>(Array(WAVE_BARS).fill(0));
   const capRef = useRef<HTMLDivElement>(null);
   const pinnedRef = useRef(true);
   const direction = getLanguageDirection(i18n.language);
@@ -99,23 +110,29 @@ const RecordingOverlay: React.FC = () => {
         setNotice(event.payload);
       });
 
+      const unlistenPrefs = await listen<OverlayPrefs>(
+        OVERLAY_PREFS_EVENT,
+        (event) => {
+          setPrefs(event.payload);
+        },
+      );
+
       const unlistenShow = await listen("show-overlay", async (event) => {
+        setPrefs(readOverlayPrefs());
         const overlayState = event.payload as OverlayState;
         clearTimeout(fadeTimerRef.current);
         if (!isNoticeState(overlayState)) setNotice(null);
-        // Reset synchronously before settings I/O. A fast microphone can emit
-        // recording-ready while the awaits below are in flight; resetting after
-        // them would overwrite that event and leave the overlay stuck arming.
         if (overlayState === "recording" || overlayState === "streaming") {
           setCaptureReady(false);
-          smoothedLevelsRef.current = Array(16).fill(0);
+          smoothedLevelsRef.current = Array(WAVE_BARS).fill(0);
           setLevels(Array(WAVE_BARS).fill(0));
           setStreamText({ committed: "", tentative: "" });
         }
 
-        await syncLanguageFromSettings();
-        // The Live panel flows downward from a top overlay and upward from a
-        // bottom one; read the placement so the layout can flip to match.
+        await Promise.all([
+          syncLanguageFromSettings(),
+          syncThemeFromSettings(),
+        ]);
         try {
           const settings = await commands.getAppSettings();
           if (settings.status === "ok") {
@@ -130,9 +147,8 @@ const RecordingOverlay: React.FC = () => {
         if (overlayState === "streaming") {
           setPhase("listening");
           setWorkKind("transcribing");
-          setElapsed(0);
           setLoadNoticeShown(false);
-          setSession((s) => s + 1); // remount the card fresh for this session
+          setSession((s) => s + 1);
         }
         setIsVisible(true);
       });
@@ -140,8 +156,6 @@ const RecordingOverlay: React.FC = () => {
       const unlistenHide = await listen("hide-overlay", () => {
         setIsVisible(false);
         setCaptureReady(false);
-        // A notice keeps rendering while it fades. Dropping the transcript here
-        // stops a later notice from showing an old session's text.
         clearTimeout(fadeTimerRef.current);
         fadeTimerRef.current = setTimeout(() => {
           setNotice(null);
@@ -150,20 +164,31 @@ const RecordingOverlay: React.FC = () => {
       });
 
       const unlistenReady = await listen("recording-ready", () => {
-        setElapsed(0);
         setCaptureReady(true);
       });
 
       const unlistenLevel = await listen<number[]>("mic-level", (event) => {
-        const newLevels = event.payload as number[];
-        // Exponential smoothing across the 16 buckets, then take the first N
-        // bars for the shared waveform.
-        const smoothed = smoothedLevelsRef.current.map((prev, i) => {
-          const target = newLevels[i] || 0;
-          return prev * 0.7 + target * 0.3;
+        const raw = event.payload as number[];
+        const nextBars = BAR_BUCKETS.map((indices, barIdx) => {
+          let sum = 0;
+          for (let j = 0; j < indices.length; j++) {
+            sum += raw[indices[j]] || 0;
+          }
+          const avg = sum / indices.length;
+          // Gate quiet background noise so silent pauses rest cleanly.
+          const gated =
+            avg <= NOISE_FLOOR ? 0 : (avg - NOISE_FLOOR) / (1 - NOISE_FLOOR);
+          const target = Math.min(1, gated * BAR_GAIN[barIdx]);
+          const prev = smoothedLevelsRef.current[barIdx] || 0;
+          // Fast attack snaps to each spoken syllable; smooth decay settles naturally.
+          const smoothed =
+            target > prev
+              ? prev * 0.18 + target * 0.82
+              : prev * 0.52 + target * 0.48;
+          return smoothed < 0.008 ? 0 : smoothed;
         });
-        smoothedLevelsRef.current = smoothed;
-        setLevels(smoothed.slice(0, WAVE_BARS));
+        smoothedLevelsRef.current = nextBars;
+        setLevels(nextBars);
       });
 
       const unlistenStream = await events.streamTextEvent.listen((event) => {
@@ -176,10 +201,6 @@ const RecordingOverlay: React.FC = () => {
         if (payload.kind) setWorkKind(payload.kind);
       });
 
-      // The backend ends every `loading_started` with exactly one of completed
-      // or failed, so only those end a load. Other events (e.g. `unloaded` from
-      // the idle watcher) aren't ordered against an in-flight load and must not
-      // clear it.
       const unlistenModel = await listen<ModelStateEvent>(
         "model-state-changed",
         (event) => {
@@ -205,6 +226,7 @@ const RecordingOverlay: React.FC = () => {
 
       return () => {
         unlistenNotice();
+        unlistenPrefs();
         unlistenShow();
         unlistenHide();
         unlistenReady();
@@ -236,30 +258,18 @@ const RecordingOverlay: React.FC = () => {
     };
   }, []);
 
-  // Elapsed capture timer starts only once microphone samples are flowing.
-  useEffect(() => {
-    if (state !== "streaming" || !isVisible || !captureReady) return;
-    const id = setInterval(() => setElapsed((e) => e + 1), 1000);
-    return () => clearInterval(id);
-  }, [state, isVisible, captureReady]);
-
-  // Stick to the bottom as text streams in — but only while pinned, so a user who
-  // has scrolled up to read history isn't yanked back down by the next chunk.
+  // Stick to the newest line while pinned to bottom.
   useLayoutEffect(() => {
     const el = capRef.current;
     if (!el) return;
-    // Fade the top edge only once text actually overflows the cap.
     setOverflowing(el.scrollHeight > el.clientHeight + 1);
     if (pinnedRef.current) el.scrollTop = el.scrollHeight;
   }, [streamText]);
 
-  // `session` re-runs this when a new Live session starts mid-load (e.g. a
-  // retry during a cold load), since the reset doesn't change the other deps.
   useEffect(() => {
     if (modelLoadSlow && state === "streaming") setLoadNoticeShown(true);
   }, [modelLoadSlow, state, session]);
 
-  // Each fresh streaming session starts pinned to the bottom, fade cleared.
   useEffect(() => {
     pinnedRef.current = true;
     setOverflowing(false);
@@ -270,7 +280,15 @@ const RecordingOverlay: React.FC = () => {
     ? t(noticeDisplay(shownNotice.code).title)
     : "";
 
-  // CSS can't animate to an intrinsic width, so a notice pill gets a measured one.
+  // Activate SVG metaball goo filter ONLY while splitting/merging/morphing,
+  // then turn it off at rest so pill silhouettes and edges are razor-sharp.
+  useEffect(() => {
+    setGooActive(true);
+    clearTimeout(gooTimerRef.current);
+    gooTimerRef.current = setTimeout(() => setGooActive(false), 540);
+    return () => clearTimeout(gooTimerRef.current);
+  }, [state, phase, isVisible, session, shownNotice?.code]);
+
   useLayoutEffect(() => {
     const probe = noticeProbeRef.current;
     if (!probe) return;
@@ -281,77 +299,247 @@ const RecordingOverlay: React.FC = () => {
 
   if (!isVisible && !shownNotice) return null;
 
-  // Re-pin when the user is within ~a line of the bottom; unpin otherwise.
   const handleStreamScroll = () => {
     const el = capRef.current;
     if (!el) return;
     pinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 16;
   };
 
-  const fmtTime = (s: number) =>
-    `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  // Smoothed 0–1 voice level drives the emerald breathing ring around the dot.
+  const voiceLevel = captureReady
+    ? Math.min(
+        1,
+        (levels.reduce((sum, v) => sum + v, 0) / Math.max(1, levels.length)) *
+          2.4,
+      )
+    : 0;
+
+  const gooDefs = (
+    <svg aria-hidden="true" width="0" height="0" className="ov-goo-defs">
+      <defs>
+        <filter
+          id={gooId}
+          x="-22%"
+          y="-70%"
+          width="144%"
+          height="240%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blur" />
+          <feColorMatrix
+            in="blur"
+            mode="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"
+          />
+        </filter>
+      </defs>
+    </svg>
+  );
 
   const transcribingLabel = modelLoading
     ? t("overlay.loadingModel")
     : t("overlay.transcribing");
 
-  // ---- Shared building blocks (one visual language for every overlay form) ----
-  const waveform = (
-    <div className={`swave ${captureReady ? "ready" : "arming"}`}>
-      {levels.map((v, i) => (
-        <i
-          key={i}
-          style={{
-            height: `${Math.max(3, Math.min(18, 3 + Math.pow(v, 0.7) * 15))}px`,
-          }}
-        />
-      ))}
-    </div>
-  );
+  // ---- Shared building blocks ----
+  const preset = PILL_PRESETS[prefs.preset];
+  const isAuto = prefs.preset === "auto";
+  const accentColor = PILL_ACCENT_HEX[prefs.accent];
+  const glowColor = PILL_ACCENT_GLOW[prefs.accent];
+  const glowAlpha = prefs.voiceGlow && captureReady ? 0.14 + voiceLevel * 0.48 : 0;
 
-  const cancelBtn = (
+  const stageClass = [
+    "ov-stage",
+    position,
+    `size-${prefs.size}`,
+    `shape-${prefs.shape}`,
+    `motion-${prefs.motion}`,
+    preset.blur ? "is-glass" : "",
+    prefs.voiceGlow ? "has-glow" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const accentStyle = {
+    "--dl-status-success": accentColor,
+    "--s-accent": accentColor,
+    "--ov-glow-color": glowColor,
+    "--ov-glow-opacity": glowAlpha.toFixed(2),
+    "--ov-pill-opacity": String(prefs.opacity / 100),
+    ...(!isAuto
+      ? {
+          "--dl-bg-surface": preset.surface,
+          "--dl-ink-primary": preset.ink,
+          "--s-surface": preset.surface,
+          "--s-text": preset.ink,
+          "--s-muted": preset.muted,
+          "--dl-rim": preset.rim,
+          "--s-wave-grad": `linear-gradient(180deg, ${preset.ink} 0%, ${preset.muted} 100%)`,
+        }
+      : {}),
+  } as React.CSSProperties;
+
+  const dotBars = [levels[1], levels[2], levels[3], levels[4], levels[5], levels[6], levels[7]];
+
+  const midL = ((levels[1] ?? 0) + (levels[2] ?? 0)) / 2;
+  const midC = ((levels[3] ?? 0) + (levels[4] ?? 0) + (levels[5] ?? 0)) / 3;
+  const midR = ((levels[6] ?? 0) + (levels[7] ?? 0)) / 2;
+
+  const waveform =
+    prefs.waveform === "pulse" ? (
+      <div className={`spulse ${captureReady ? "ready" : "arming"}`}>
+        <span
+          className="spulse-ring"
+          style={
+            captureReady
+              ? {
+                  transform: `scale(${(0.85 + voiceLevel * 1.15).toFixed(2)})`,
+                  opacity: (0.28 + voiceLevel * 0.55).toFixed(2),
+                }
+              : undefined
+          }
+        />
+        <span
+          className="spulse-core"
+          style={
+            captureReady
+              ? {
+                  transform: `scaleX(${(0.75 + voiceLevel * 1.3).toFixed(2)})`,
+                }
+              : undefined
+          }
+        />
+      </div>
+    ) : prefs.waveform === "wave" ? (
+      <div className={`sribbon ${captureReady ? "ready" : "arming"}`}>
+        <svg width="50" height="18" viewBox="0 0 50 18" fill="none" aria-hidden="true">
+          <path
+            d={`M2 9 Q10 ${(9 - midL * 7.5).toFixed(1)} 18 9 T32 ${(9 - midC * 8).toFixed(1)} T48 9`}
+            stroke="var(--dl-status-success)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <path
+            d={`M2 9 Q10 ${(9 + midR * 6).toFixed(1)} 18 9 T32 ${(9 + midC * 6.5).toFixed(1)} T48 9`}
+            stroke="var(--dl-ink-primary)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            opacity="0.45"
+          />
+        </svg>
+      </div>
+    ) : prefs.waveform === "dots" ? (
+      <div className={`swave swave-dots ${captureReady ? "ready" : "arming"}`}>
+        {dotBars.map((v, i) => (
+          <i
+            key={i}
+            style={{
+              height: `${Math.max(3.5, Math.min(13, 3.5 + Math.pow(v, 0.58) * 9.5)).toFixed(1)}px`,
+              opacity: captureReady ? (0.38 + v * 0.62).toFixed(2) : undefined,
+            }}
+          />
+        ))}
+      </div>
+    ) : (
+      <div className={`swave ${captureReady ? "ready" : "arming"}`}>
+        {levels.map((v, i) => (
+          <i
+            key={i}
+            style={{
+              height: `${Math.max(3, Math.min(16, 3 + Math.pow(v, 0.55) * 13)).toFixed(1)}px`,
+              opacity: captureReady ? (0.42 + v * 0.58).toFixed(2) : undefined,
+            }}
+          />
+        ))}
+      </div>
+    );
+
+  // Detached circular satellite cancel button (matches the reference video's
+  // satellite pill splitting off via a liquid metaball neck on open & merging
+  // back smoothly on close!).
+  const renderSatellite = (showSatellite: boolean) => (
     <button
-      className="sx"
+      type="button"
+      className={`ov-sat-btn ${showSatellite && isVisible ? "split" : "merged"}`}
       aria-label={t("tray.cancel")}
+      aria-hidden={!showSatellite || !isVisible}
+      disabled={!showSatellite || !isVisible}
+      tabIndex={!showSatellite || !isVisible ? -1 : undefined}
       onClick={() => commands.cancelOperation()}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path
-          d="M4 4 L12 12 M12 4 L4 12"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
+      <span className="ov-sat-glyph">
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none">
+          <path
+            d="M15 5L5 15M5 5L15 15"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
     </button>
   );
 
-  // dot (left) | waveform (center) | timer + cancel (right) — same structure for
-  // pill & panel, so the Live morph is a pure width change.
-  const listeningRow = (showTimer: boolean, showCancel: boolean) => (
+  // dot + breathing ring (left) | centered waveform (center) | balance spacer (right)
+  const listeningRow = () => (
     <div className="sbase">
       <div className="sbase-l">
-        <span className={`sdot-halo ${captureReady ? "ready" : "arming"}`}>
-          <span className={`sdot ${captureReady ? "ready" : "arming"}`} />
-        </span>
+        {prefs.showStatusDot && (
+          <span
+            className={`sdot-halo ${captureReady ? "ready" : "arming"}`}
+            style={
+              captureReady
+                ? {
+                    transform: `scale(${(1 + voiceLevel * 0.28).toFixed(3)})`,
+                  }
+                : undefined
+            }
+          >
+            <span className={`sdot ${captureReady ? "ready" : "arming"}`} />
+          </span>
+        )}
       </div>
       {waveform}
-      <div className="sbase-r">
-        {showTimer && <span className="stimer">{fmtTime(elapsed)}</span>}
-        {showCancel && cancelBtn}
-      </div>
+      <div className="sbase-r" />
     </div>
   );
 
-  // spinner (left) | label (center) | cancel (right) — same 3-zone grid as the
-  // listening row, so the label is centered.
-  const workingRow = (label: string, showCancel: boolean) => (
+  // spinner ring (left) | centered label (center) | balancing spacer (right)
+  const workingRow = (label: string) => (
     <div className="sbase">
       <div className="sbase-l">
-        <span className="sspinner" />
+        <span className="sspinner" aria-hidden="true">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="block overflow-visible"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="9.5"
+              stroke="currentColor"
+              strokeWidth="3"
+              opacity="0.22"
+            />
+            <circle
+              cx="12"
+              cy="12"
+              r="9.5"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * 9.5}
+              strokeDashoffset={2 * Math.PI * 9.5 * 0.72}
+              transform="rotate(-90 12 12)"
+            />
+          </svg>
+        </span>
       </div>
       <span className="swork-label">{label}</span>
-      <div className="sbase-r">{showCancel && cancelBtn}</div>
+      <div className="sbase-r" />
     </div>
   );
 
@@ -371,105 +559,160 @@ const RecordingOverlay: React.FC = () => {
     ? () => commands.dismissOverlayNotice()
     : undefined;
 
-  // ---- Live overlay: a pill that sculpts open into a panel ----
+  // ---- Live overlay: main pill sculpts open + satellite circle splits right ----
   const liveNotice = state === "live_notice" ? shownNotice : null;
   if (state === "streaming" || liveNotice) {
     const hasText =
       streamText.committed.length > 0 || streamText.tentative.length > 0;
     const working = !liveNotice && phase === "working";
-    // A notice keeps the transcript; with none, the panel explains the notice.
     const noticeText =
       liveNotice && !hasText
         ? (noticeDisplay(liveNotice.code).explanation?.(t) ?? liveNotice.detail)
         : null;
-    // While listening, a slow model load opens the panel with a notice where the
-    // text would be, so speech that isn't transcribing yet doesn't look ignored.
     const loadingNotice = !liveNotice && modelLoadSlow && !working && !hasText;
-    // Keep the panel open whenever there's text — even while finalizing — so the
-    // transcript stays put under a working spinner instead of collapsing and
-    // squishing the text mid-stream. Only fall back to the small working pill
-    // when there was no text to preserve.
     const open = liveNotice
       ? hasText || !!noticeText
       : hasText || loadingNotice || (loadNoticeShown && !working);
     const collapsed = working && !hasText;
+    const showSatellite = !liveNotice && prefs.showCancel;
 
     return (
-      <div dir={direction} className={`ov-stage ${position}`}>
+      <div dir={direction} className={stageClass} style={accentStyle}>
+        {gooDefs}
         {noticeProbe}
         <div
           key={session}
-          className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
-            isVisible ? "" : "leaving"
-          } ${noticeClass}`}
-          style={liveNotice && !open ? { width: noticeWidth } : undefined}
-          onClick={dismissNotice}
+          data-state={gooActive ? "moving" : "rest"}
+          className={`ov-island ${isVisible ? "show" : "leaving"} ${
+            showSatellite ? "has-sat" : "no-sat"
+          }`}
         >
-          <div className="stext">
-            <div className="stext-clip">
+          {/* Outer drop-shadow wrapper keeps shadow steady while goo toggles on/off */}
+          <div className="ov-shadow-wrap">
+            <div
+              aria-hidden="true"
+              className="ov-goo-bodies"
+              style={gooActive ? { filter: `url(#${gooId})` } : undefined}
+            >
               <div
-                className={`stext-cap ${overflowing ? "overflowing" : ""}`}
-                ref={capRef}
-                onScroll={handleStreamScroll}
-              >
-                <p>
-                  {loadingNotice && (
-                    <span className="sloading">
-                      {t("overlay.loadingModel")}
-                    </span>
-                  )}
-                  {noticeText && <span className="ndetail">{noticeText}</span>}
-                  <span className="committed">
-                    {streamText.committed ? streamText.committed + " " : ""}
-                  </span>
-                  <span className="tentative">{streamText.tentative}</span>
-                  {/* Drop the blinking caret once finalizing — it's no longer
-                      capturing, and a static spinner conveys the work. */}
-                  {!working && !loadingNotice && !liveNotice && (
-                    <span className="scaret" />
-                  )}
-                </p>
-              </div>
+                className={`ov-body-main ${open ? "open" : ""} ${
+                  collapsed ? "working" : ""
+                } ${noticeClass}`}
+                style={liveNotice && !open ? { width: noticeWidth } : undefined}
+              />
+              {showSatellite && (
+                <div
+                  className={`ov-body-sat ${isVisible ? "split" : "merged"}`}
+                />
+              )}
             </div>
           </div>
-          {liveNotice
-            ? noticeRow
-            : working
-              ? workingRow(
-                  workKind === "polishing"
-                    ? t("overlay.processing")
-                    : transcribingLabel,
-                  true,
-                )
-              : listeningRow(open, true)}
+
+          {/* Crisp foreground content layer (never blurred by the goo filter) */}
+          <div className="ov-fg">
+            <div
+              className={`scard ${open ? "open" : ""} ${
+                collapsed ? "working" : ""
+              } ${isVisible ? "show" : "leaving"} ${noticeClass}`}
+              style={liveNotice && !open ? { width: noticeWidth } : undefined}
+              onClick={dismissNotice}
+            >
+              <div className="stext">
+                <div className="stext-clip">
+                  <div
+                    className={`stext-cap ${overflowing ? "overflowing" : ""}`}
+                    ref={capRef}
+                    onScroll={handleStreamScroll}
+                  >
+                    <p>
+                      {loadingNotice && (
+                        <span className="sloading">
+                          {t("overlay.loadingModel")}
+                        </span>
+                      )}
+                      {noticeText && (
+                        <span className="ndetail">{noticeText}</span>
+                      )}
+                      <span className="committed">
+                        {streamText.committed ? streamText.committed + " " : ""}
+                      </span>
+                      <span className="tentative">{streamText.tentative}</span>
+                      {!working && !loadingNotice && !liveNotice && (
+                        <span className="scaret" />
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              {liveNotice
+                ? noticeRow
+                : working
+                  ? workingRow(
+                      workKind === "polishing"
+                        ? t("overlay.processing")
+                        : transcribingLabel,
+                    )
+                  : listeningRow()}
+            </div>
+
+            {showSatellite && renderSatellite(showSatellite)}
+          </div>
         </div>
       </div>
     );
   }
 
-  // ---- Minimal overlay: exactly one row at a time — waveform (recording), or a
-  // spinner + label (transcribing / processing). Never both. The pill animates its
-  // width between them; the cancel button is in both rows so it stays put.
+  // ---- Minimal overlay: crisp compact pill + liquid detached cancel circle ----
   const working = state === "transcribing" || state === "processing";
   const workLabel =
     state === "processing" ? t("overlay.processing") : transcribingLabel;
+  const showSatellite = !shownNotice && prefs.showCancel;
 
   return (
-    <div
-      dir={direction}
-      className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
-    >
+    <div dir={direction} className={stageClass} style={accentStyle}>
+      {gooDefs}
       {noticeProbe}
       <div
-        className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
-        style={shownNotice ? { width: noticeWidth } : undefined}
-        onClick={dismissNotice}
+        data-state={gooActive ? "moving" : "rest"}
+        className={`ov-island ov-fade ${isVisible ? "show" : "leaving"} ${
+          showSatellite ? "has-sat" : "no-sat"
+        }`}
       >
-        {shownNotice
-          ? noticeRow
-          : working
-            ? workingRow(workLabel, true)
-            : listeningRow(false, true)}
+        <div className="ov-shadow-wrap">
+          <div
+            aria-hidden="true"
+            className="ov-goo-bodies"
+            style={gooActive ? { filter: `url(#${gooId})` } : undefined}
+          >
+            <div
+              className={`ov-body-main compact ${
+                working && isVisible ? "cworking" : ""
+              } ${noticeClass}`}
+              style={shownNotice ? { width: noticeWidth } : undefined}
+            />
+            {showSatellite && (
+              <div className={`ov-body-sat ${isVisible ? "split" : "merged"}`} />
+            )}
+          </div>
+        </div>
+
+        <div className="ov-fg">
+          <div
+            className={`scard compact ${
+              working && isVisible ? "cworking" : ""
+            } ${isVisible ? "show" : "leaving"} ${noticeClass}`}
+            style={shownNotice ? { width: noticeWidth } : undefined}
+            onClick={dismissNotice}
+          >
+            {shownNotice
+              ? noticeRow
+              : working
+                ? workingRow(workLabel)
+                : listeningRow()}
+          </div>
+
+          {showSatellite && renderSatellite(showSatellite)}
+        </div>
       </div>
     </div>
   );

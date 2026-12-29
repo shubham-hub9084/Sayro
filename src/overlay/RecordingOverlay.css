@@ -3,241 +3,459 @@
 :root {
   --s-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
     "Segoe UI", Roboto, sans-serif;
-  /* OLED-black floating pill (solid so underlying text never bleeds through).
-     Matches Twitter dark surface across light & dark themes, with Twitter Blue waveform. */
-  --s-surface: #000000;
-  --s-text: #e7e9ea;
-  --s-accent: #1c9cf0;
-  --s-accent-soft: rgba(29, 161, 242, 0.22);
-  --s-muted: rgba(231, 233, 234, 0.72);
-  --s-faint: #72767a;
-  --s-border: #38444d;
-  --s-hair: rgba(255, 255, 255, 0.1);
-  --s-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 10px 28px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(29, 161, 242, 0.12);
-  --s-wave-grad: linear-gradient(180deg, #1e9df1 0%, #1da1f2 100%);
 
-  /* Card geometry — single source of truth for the visible overlay sizes. The
-     native overlay window (overlay.rs) is sized from these: it must be at least
-     the card's max footprint (--ov-work-w for compact, --ov-open-w for Live),
-     since the card is anchored flush to the screen edge in CSS. Keep overlay.rs
-     in sync when these change. */
-  --ov-rest-w: 196px; /* resting compact pill (Stitch 196px) */
-  --ov-pill-w: 196px; /* base width / Live pill before it opens or collapses */
-  --ov-work-w: 216px; /* working pill (transcribing / polishing) -- wide enough to
-                         center longer labels; shared by Live (collapsed) + minimal */
-  --ov-open-w: 392px; /* Live panel, expanded */
-  --ov-base-h: 40px; /* control-row height (.sbase) */
-  --ov-cap-max-h: 64px; /* max height of the scrolling live-text region */
+  /* Theme-aware pill-island tokens:
+     - Light mode: crisp pure-white matte pill (#fafafa) + charcoal ink (#09090b)
+     - Dark mode:  deep matte black pill (#09090b) + pure white ink (#ffffff)
+     Follows Sayro's theme setting (`system` / `light` / `dark`) automatically. */
+  --dl-bg-surface: #fafafa;
+  --dl-ink-primary: #09090b;
+  --dl-status-success: #22c55e;
+  --dl-status-danger: #f87171;
+  --dl-status-danger-strong: #ef4444;
+  --dl-track: rgba(9, 9, 11, 0.2);
+  --dl-rim: rgba(9, 9, 11, 0.12);
+  --dl-sat-glyph-bg: rgba(9, 9, 11, 0.08);
+  --ov-pill-radius: 9999px;
+  --ov-open-radius: 20px;
+  --ov-morph-dur: 460ms;
+  --ov-pop-dur: 360ms;
+  --ov-pill-opacity: 1;
+  --ov-glow-color: rgba(34, 197, 94, 0.36);
+  --ov-glow-opacity: 0;
+  --dl-focus-halo: rgb(9 9 11 / 0.12);
+  --dl-focus-ring:
+    inset 0 0 0 1.5px var(--dl-ink-primary), 0 0 0 3px var(--dl-focus-halo);
+
+  --s-surface: var(--dl-bg-surface);
+  --s-text: var(--dl-ink-primary);
+  --s-accent: var(--dl-status-success);
+  --s-accent-soft: rgba(34, 197, 94, 0.22);
+  --s-muted: rgba(9, 9, 11, 0.62);
+  --s-faint: rgba(9, 9, 11, 0.56);
+  --s-shadow: drop-shadow(0 5px 8px rgb(0 0 0 / 0.24));
+  --s-wave-grad: linear-gradient(
+    180deg,
+    #09090b 0%,
+    rgba(9, 9, 11, 0.72) 100%
+  );
+
+  /* Sleeker, shorter pill geometry — sized cleanly inside src-tauri/src/overlay.rs:
+     Compact window = 266×50 | Live window = 400×120.
+     Default ("standard"): 142 + 7 + 36 = 185px (down from 224px!). */
+  --ov-rest-w: 142px;
+  --ov-pill-w: 142px;
+  --ov-work-w: 168px;
+  --ov-open-w: 316px;
+  --ov-base-h: 36px;
+  --ov-sat-size: 36px;
+  --ov-sat-gap: 7px;
+  --ov-cap-max-h: 64px;
+
+  /* Reference video timing curves */
+  --ov-ease-travel: cubic-bezier(0.45, 0, 0.1, 1);
+  --ov-ease-enter: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --ov-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* Explicit fallback kept in sync for check:color-fallbacks (no color-mix used). */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root {
-    --s-surface: #000000;
-    --s-accent-soft: rgba(29, 161, 242, 0.22);
+    --s-surface: #fafafa;
+    --s-accent-soft: rgba(34, 197, 94, 0.22);
   }
 }
+
+/* Follow OS dark mode when theme is set to "system" (no data-theme override). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --dl-bg-surface: #09090b;
+    --dl-ink-primary: #ffffff;
+    --dl-track: rgba(255, 255, 255, 0.24);
+    --dl-rim: rgba(255, 255, 255, 0.18);
+    --dl-sat-glyph-bg: rgba(255, 255, 255, 0.14);
+    --dl-focus-halo: rgb(250 250 250 / 0.16);
+    --s-muted: rgba(255, 255, 255, 0.72);
+    --s-faint: rgba(255, 255, 255, 0.58);
+    --s-shadow:
+      drop-shadow(0 0 1px rgb(255 255 255 / 0.22))
+      drop-shadow(0 5px 10px rgb(0 0 0 / 0.48));
+    --s-wave-grad: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      rgba(255, 255, 255, 0.76) 100%
+    );
+  }
+}
+
+/* Explicit Dark theme override (wins over OS preference). */
+:root[data-theme="dark"] {
+  --dl-bg-surface: #09090b;
+  --dl-ink-primary: #ffffff;
+  --dl-track: rgba(255, 255, 255, 0.24);
+  --dl-sat-glyph-bg: rgba(255, 255, 255, 0.14);
+  --dl-focus-halo: rgb(250 250 250 / 0.16);
+  --s-muted: rgba(255, 255, 255, 0.72);
+  --s-faint: rgba(255, 255, 255, 0.58);
+  --s-shadow:
+    drop-shadow(0 0 1px rgb(255 255 255 / 0.22))
+    drop-shadow(0 5px 10px rgb(0 0 0 / 0.48));
+  --s-wave-grad: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.76) 100%
+  );
+}
+
+.ov-goo-defs {
+  position: absolute;
+  pointer-events: none;
+}
+
 /* ============================================================
-   Unified overlay stage — one fixed, transparent container shared by the compact
-   pill and the Live panel (both render the same `.scard` base). The card is
-   anchored flush to the screen-edge side (bottom by default, top when placed up
-   top) and centered horizontally, so the visible card sits exactly
-   OVERLAY_*_OFFSET from the screen edge regardless of window height — only the
-   offsets in overlay.rs move it. Pops scale from that edge, so the card is never
-   drawn past it (matters for the 4px top offset on Windows/Linux).
+   Overlay stage — transparent fixed anchor matching OVERLAY_*_OFFSET
    ============================================================ */
 .ov-stage {
   position: fixed;
   inset: 0;
   display: flex;
-  justify-content: center; /* horizontal centering, kept for both forms */
-  align-items: flex-end; /* bottom placement: flush to the bottom edge */
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 5px;
   font-family: var(--s-font);
 }
 .ov-stage.top {
-  align-items: flex-start; /* top placement: flush to the top edge */
+  align-items: flex-start;
+  padding-bottom: 0;
+  padding-top: 5px;
 }
 
-/* Compact pill: Apple-style spring scale + lift on arrival/exit. */
-.ov-fade {
-  opacity: 0;
-  transform: scale(0.82) translateY(8px);
-  filter: blur(3px);
-  transform-origin: bottom center;
-  transition:
-    opacity 220ms cubic-bezier(0.32, 0, 0.67, 0),
-    transform 240ms cubic-bezier(0.32, 0, 0.67, 0),
-    filter 200ms ease;
-  will-change: transform, opacity, filter;
+/* User-selectable Pill Size presets (Compact / Standard / Wide) */
+.ov-stage.size-compact {
+  --ov-rest-w: 124px;
+  --ov-pill-w: 124px;
+  --ov-work-w: 152px;
+  --ov-open-w: 288px;
+  --ov-base-h: 32px;
+  --ov-sat-size: 32px;
+  --ov-sat-gap: 6px;
 }
-.ov-stage.top.ov-fade {
-  transform: scale(0.82) translateY(-8px);
+.ov-stage.size-wide {
+  --ov-rest-w: 176px;
+  --ov-pill-w: 176px;
+  --ov-work-w: 196px;
+  --ov-open-w: 344px;
+  --ov-base-h: 38px;
+  --ov-sat-size: 38px;
+  --ov-sat-gap: 8px;
+}
+
+/* Corner Shape presets */
+.ov-stage.shape-squircle {
+  --ov-pill-radius: 12px;
+  --ov-open-radius: 14px;
+}
+
+/* Animation Feel presets */
+.ov-stage.motion-snappy {
+  --ov-morph-dur: 300ms;
+  --ov-pop-dur: 240ms;
+}
+.ov-stage.motion-gentle {
+  --ov-morph-dur: 620ms;
+  --ov-pop-dur: 460ms;
+}
+
+/* Wrapper opacity obeys the user's Pill Opacity selector ONLY while shown,
+   so open/close fade transitions still animate smoothly to opacity: 0. */
+.ov-stage .ov-island.show {
+  opacity: var(--ov-pill-opacity);
+}
+.ov-stage.has-glow .ov-shadow-wrap {
+  filter: var(--s-shadow) drop-shadow(0 0 8px var(--ov-glow-color));
+}
+.ov-stage.is-glass .ov-body-main,
+.ov-stage.is-glass .ov-body-sat {
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+/* Wrapper holding BOTH the gooey bodies layer and the crisp foreground layer */
+.ov-island {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  flex: none;
+  transform-origin: bottom center;
+  will-change: transform, opacity;
+}
+.ov-stage.top .ov-island {
+  align-items: flex-start;
   transform-origin: top center;
 }
-.ov-fade.show {
-  opacity: 1;
-  transform: scale(1) translateY(0);
-  filter: blur(0px);
+
+/* Compact arrival/exit pop matching the reference video */
+.ov-island.ov-fade {
+  opacity: 0;
+  transform: scale(0.86) translateY(6px);
   transition:
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    filter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 190ms var(--ov-ease-travel),
+    transform 240ms var(--ov-ease-travel);
+}
+.ov-stage.top .ov-island.ov-fade {
+  transform: scale(0.86) translateY(-6px);
+}
+.ov-island.ov-fade.show {
+  opacity: var(--ov-pill-opacity);
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 200ms var(--ov-ease-enter),
+    transform var(--ov-pop-dur) var(--ov-ease-pop);
+}
+.ov-island.leaving {
+  opacity: 0;
+  transform: scale(0.88) translateY(5px);
+  transition:
+    opacity 180ms var(--ov-ease-travel) 190ms,
+    transform 260ms var(--ov-ease-travel) 150ms;
+}
+.ov-stage.top .ov-island.leaving {
+  transform: scale(0.88) translateY(-5px);
 }
 
-/* Top placement, Live panel: stack the control pill above the text region so the
-   card grows downward from its top edge (oldest line under the pill, newest at
-   the bottom) — mirroring the bottom overlay's upward flow. The compact pill has
-   no flowing text, so this only affects the Live panel. The text region keeps the
-   same fade + scroll-pin; older lines dissolve up under the pill. */
+/* ============================================================
+   Gooey liquid metaball layer (filtered ONLY during motion!)
+   Main pill + detached satellite circle share one SVG goo filter,
+   creating the exact liquid neck split on open & merge on close.
+   ============================================================ */
+.ov-shadow-wrap {
+  position: absolute;
+  inset: 0;
+  filter: var(--s-shadow);
+  pointer-events: none;
+  z-index: 0;
+}
+.ov-goo-bodies {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ov-sat-gap);
+  pointer-events: none;
+}
+.ov-stage.top .ov-goo-bodies {
+  align-items: flex-start;
+}
+
+/* Body 1: Main pill silhouette */
+.ov-body-main {
+  width: var(--ov-pill-w);
+  height: var(--ov-base-h);
+  max-width: calc(100vw - var(--ov-sat-size) - var(--ov-sat-gap) - 4px);
+  border-radius: var(--ov-pill-radius);
+  background: var(--s-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-rim);
+  flex: none;
+  transition:
+    width var(--ov-morph-dur) var(--ov-ease-travel),
+    height var(--ov-morph-dur) var(--ov-ease-enter),
+    border-radius var(--ov-morph-dur) var(--ov-ease-travel);
+}
+.ov-body-main.open {
+  width: var(--ov-open-w);
+  height: 100%;
+  border-radius: var(--ov-open-radius);
+}
+.ov-body-main.working,
+.ov-body-main.compact.cworking {
+  width: var(--ov-work-w);
+  border-radius: var(--ov-pill-radius);
+}
+.ov-body-main.cnotice {
+  max-width: calc(100vw - 4px);
+}
+
+/* Body 2: Detached satellite circle (splits right on open, pulls back on close) */
+.ov-body-sat {
+  width: var(--ov-sat-size);
+  height: var(--ov-sat-size);
+  border-radius: var(--ov-pill-radius);
+  background: var(--s-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-rim);
+  flex: none;
+  transform-origin: center;
+  transition:
+    transform var(--ov-morph-dur) var(--ov-ease-travel),
+    opacity 200ms var(--ov-ease-travel);
+}
+.ov-body-sat.merged {
+  /* Tucked deep inside main pill edge so SVG goo fuses them into ONE pill */
+  transform: translateX(-46px) scale(0.84);
+}
+.ov-body-sat.split {
+  /* Pinched off cleanly via the liquid neck */
+  transform: translateX(0) scale(1);
+}
+
+/* Notice: keep main pill crisp & single */
+.ov-island.no-sat .ov-goo-bodies {
+  gap: 0;
+}
+
+/* ============================================================
+   Crisp foreground layer (never blurred by the goo filter)
+   ============================================================ */
+.ov-fg {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ov-sat-gap);
+}
+.ov-stage.top .ov-fg {
+  align-items: flex-start;
+}
+
+/* Main pill content container — transparent shell synced to .ov-body-main */
+.scard {
+  width: var(--ov-pill-w);
+  max-width: calc(100vw - var(--ov-sat-size) - var(--ov-sat-gap) - 4px);
+  border-radius: var(--ov-pill-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  transform-origin: bottom center;
+  background: transparent;
+  transition:
+    width var(--ov-morph-dur) var(--ov-ease-travel),
+    border-radius var(--ov-morph-dur) var(--ov-ease-travel);
+}
+.scard.open {
+  width: var(--ov-open-w);
+  border-radius: var(--ov-open-radius);
+}
+.scard.working,
+.scard.compact.cworking {
+  width: var(--ov-work-w);
+  border-radius: var(--ov-pill-radius);
+}
+.scard.cnotice {
+  max-width: calc(100vw - 4px);
+  cursor: pointer;
+}
+.scard.level-error {
+  --notice: var(--dl-status-danger-strong);
+}
+.scard.level-warning {
+  --notice: #d97706;
+}
+
+/* Inner content fades cleanly BEFORE the pill finishes collapsing on close */
+.scard > .sbase,
+.scard > .stext {
+  transition: opacity 180ms var(--ov-ease-enter) 100ms;
+}
+.scard.leaving > .sbase,
+.scard.leaving > .stext {
+  opacity: 0 !important;
+  transition: opacity 130ms var(--ov-ease-travel) 0ms !important;
+}
+
+/* Satellite Cancel button — micro-bounce elastic pop-in after split */
+.ov-sat-btn {
+  width: var(--ov-sat-size);
+  height: var(--ov-sat-size);
+  border-radius: var(--ov-pill-radius);
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--s-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    transform var(--ov-morph-dur) var(--ov-ease-travel),
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.ov-sat-btn.merged {
+  transform: translateX(-46px) scale(0.84);
+  pointer-events: none;
+}
+.ov-sat-btn.split {
+  transform: translateX(0) scale(1);
+}
+.ov-sat-btn .ov-sat-glyph {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: var(--dl-sat-glyph-bg);
+  transform: scale(0);
+  opacity: 0;
+  transition:
+    transform 150ms var(--ov-ease-travel),
+    opacity 120ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.ov-sat-btn.split .ov-sat-glyph {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 340ms var(--ov-ease-pop) 220ms,
+    opacity 140ms ease 200ms,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.ov-sat-btn .ov-sat-glyph svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+.ov-sat-btn:hover .ov-sat-glyph {
+  background: var(--dl-status-danger);
+  color: #ffffff;
+  transform: scale(1.12);
+  transition-delay: 0ms;
+}
+.ov-sat-btn:active .ov-sat-glyph {
+  background: var(--dl-status-danger-strong);
+  color: #ffffff;
+  transform: scale(0.92);
+  transition-delay: 0ms;
+}
+.ov-sat-btn:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--dl-focus-ring);
+}
+
+/* Top placement, Live panel flips text below the control bar */
 .ov-stage.top .scard {
-  /* column-reverse stacks the control pill above the text region. */
   flex-direction: column-reverse;
   transform-origin: top center;
 }
 .ov-stage.top .stext-cap {
-  /* Mirror of the bottom overlay (top: 12 / bottom: 0): the first line sits flush
-     under the pill and the breathing room moves below the text. The top fade is
-     off at rest — at zero top padding it would dim the resting first line — and
-     switches on (below) only once text overflows. */
   padding-top: 0;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   -webkit-mask-image: none;
   mask-image: none;
 }
-/* Once live text overflows, fade older lines up under the pill, matching the
-   bottom overlay's top fade. Gated on `.overflowing` so a short resting line
-   (sitting at the very top) is never dimmed. */
 .ov-stage.top .stext-cap.overflowing {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
   mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
 }
 .ov-stage.top .stext-cap p {
-  /* Top-anchor short text just under the pill; on overflow the cap still pins to
-     the bottom (newest visible) and older lines fade off the top, same as bottom. */
   margin: 0;
 }
 
-/* Shared base card. Flat: theme surface + hairline border, no shadow or blur. */
-.scard {
-  width: var(--ov-pill-w);
-  /* Never wider than the window: an unaccounted content zoom degrades to a
-     narrower card instead of clipping. 2px = our border (no border-box reset). */
-  max-width: calc(100vw - 2px);
-  border-radius: 24px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  flex: none; /* hold our own width; never let the stage flex shrink the card */
-  transform-origin: bottom center;
-  background: var(--s-surface);
-  border: 1px solid var(--s-border);
-  box-shadow: var(--s-shadow);
-  /* Silky GPU-composited Apple-style spring pop-in & width/radius morph */
-  animation: scard-pop 340ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition:
-    width 300ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-radius 300ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 220ms ease,
-    box-shadow 260ms ease;
-  will-change: transform, width, opacity, filter;
-  backface-visibility: hidden;
-}
-@keyframes scard-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.76) translateY(10px);
-    filter: blur(4px);
-  }
-  58% {
-    opacity: 1;
-    transform: scale(1.028) translateY(-1px);
-    filter: blur(0px);
-  }
-  82% {
-    transform: scale(0.996) translateY(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-    filter: blur(0px);
-  }
-}
-.ov-stage.top .scard {
-  animation-name: scard-pop-top;
-}
-@keyframes scard-pop-top {
-  0% {
-    opacity: 0;
-    transform: scale(0.76) translateY(-10px);
-    filter: blur(4px);
-  }
-  58% {
-    opacity: 1;
-    transform: scale(1.028) translateY(1px);
-    filter: blur(0px);
-  }
-  82% {
-    transform: scale(0.996) translateY(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-    filter: blur(0px);
-  }
-}
-.scard.leaving {
-  opacity: 0;
-  transform: scale(0.84) translateY(8px);
-  filter: blur(3px);
-  transition:
-    opacity 220ms cubic-bezier(0.32, 0, 0.67, 0),
-    transform 240ms cubic-bezier(0.32, 0, 0.67, 0),
-    filter 200ms ease;
-}
-.ov-stage.top .scard.leaving {
-  transform: scale(0.84) translateY(-8px);
-}
-.scard.open {
-  width: var(--ov-open-w);
-  border-radius: 16px;
-}
-.scard.working {
-  width: var(--ov-work-w);
-  border-radius: 18px;
-}
-
-/* Compact form: two fixed widths so the recording→working change is an animatable
-   width transition (intrinsic max-content can't be transitioned, and every label
-   is short enough to fit the resting pill, so content-sizing produced no visible
-   grow). The resting pill hugs the waveform; the working pill is roomy enough to
-   center the longest label — the .swork-label ellipsis is only a safety net past it.
-   A notice hugs its title instead, so RecordingOverlay.tsx measures that width and
-   sets it inline, which keeps it animatable. */
-.scard.compact {
-  animation: none;
-  width: var(--ov-rest-w);
-}
-.scard.compact.cworking {
-  width: var(--ov-work-w);
-}
-
-/* Notice: badge and title, in the pill and the Live panel. */
-.scard.cnotice {
-  cursor: pointer;
-}
-.scard.cnotice:not(.open) {
-  border-radius: 24px;
-}
-.scard.level-error {
-  --notice: #f4212e;
-  border-color: rgba(244, 33, 46, 0.5);
-}
-.scard.level-warning {
-  --notice: var(--dark-color-warning);
-}
+/* Notice layout */
 .sbase.snotice {
   grid-template-columns: auto minmax(0, max-content);
   justify-content: center;
@@ -252,15 +470,15 @@
   color: var(--notice);
 }
 .nlabel {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--s-text);
   white-space: nowrap;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Measures the full title, since the visible one can be cut off. */
 .nlabel.nprobe {
   position: absolute;
   visibility: hidden;
@@ -274,13 +492,13 @@
   line-height: 1.4;
 }
 
-/* text region — auto-height open via grid-rows trick; region fades as a whole */
+/* Live text region — smooth grid-rows reveal */
 .stext {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    grid-template-rows 440ms var(--ov-ease-enter),
     opacity 260ms ease;
 }
 .scard.open .stext {
@@ -292,35 +510,26 @@
   min-height: 0;
 }
 .stext-cap {
-  /* Vertical counterpart of the .scard clamp: show fewer lines rather than clip.
-     20px = cap padding (12) + card borders (2) + 6px slack for zoom rounding. */
   max-height: min(var(--ov-cap-max-h), calc(100vh - var(--ov-base-h) - 20px));
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  padding-top: 12px;
-  padding-bottom: 0px;
-  padding-left: 14px;
-  padding-right: 14px;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 450;
+  padding: 10px 14px 0;
+  font-size: 13.5px;
+  font-weight: 500;
   line-height: 1.4;
   letter-spacing: -0.01em;
   color: var(--s-text);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
   mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* legacy Edge */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-/* Hide the scrollbar (WebKit/Chromium) — scroll-back is signalled by the fade. */
 .stext-cap::-webkit-scrollbar {
   display: none;
 }
 .stext-cap p {
-  /* Bottom-anchor the text when it's shorter than the viewport, avoiding the
-     justify-content:flex-end overflow bug that makes the top unscrollable. */
   margin: auto 0 0;
 }
 .stext-cap .tentative {
@@ -332,10 +541,10 @@
 .scaret {
   display: inline-block;
   width: 2px;
-  height: 1.02em;
-  translate: 0 3px;
+  height: 1em;
+  translate: 0 2px;
   margin-left: 1px;
-  background: var(--s-accent);
+  background: var(--dl-status-success);
   border-radius: 2px;
   animation: scaret-blink 1.05s steps(1) infinite;
 }
@@ -345,118 +554,148 @@
   }
 }
 
-/* base row — dot (left) | waveform (center) | timer + cancel (right).
-   Same structure for pill & panel; the dot stays anchored left in both. */
+/* Base row — emerald breathing ring (left) | waveform (center) | rolling timer (right) */
 .sbase {
   height: var(--ov-base-h);
-  flex: none; /* the control row never squashes; only the text region gives */
+  flex: none;
   padding: 0 10px;
   display: grid;
-  /* Equal side columns (min 22px to hold the cancel button) keep the center item
-     — waveform or label — centered whether the pill is at min width or content-
-     sized. */
-  grid-template-columns: minmax(22px, 1fr) auto minmax(22px, 1fr);
+  grid-template-columns: minmax(18px, 1fr) auto minmax(18px, 1fr);
   align-items: center;
+  gap: 4px;
+}
+.ov-stage.size-compact .sdot-halo {
+  width: 18px;
+  height: 18px;
+}
+.ov-stage.size-compact .sdot {
+  width: 7px;
+  height: 7px;
 }
 .sbase-l {
   display: flex;
-  padding-left: 5px;
   align-items: center;
   justify-self: start;
 }
 .sbase-r {
   display: flex;
   align-items: center;
-  gap: 10px;
   justify-self: end;
 }
+
+/* Exact green ring with crisp white gap around the live orb (matches Mina Park frame!) */
 .sdot-halo {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  transition: background-color 180ms ease;
+  background: var(--s-surface);
+  border: 2px solid transparent;
+  box-sizing: border-box;
+  transition:
+    transform 90ms ease-out,
+    border-color 220ms ease;
 }
 .sdot-halo.ready {
-  background: rgba(244, 33, 46, 0.16);
-  animation: rec-halo-pulse 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  border-color: var(--dl-status-success);
 }
 .sdot-halo.arming {
-  background: rgba(255, 255, 255, 0.08);
-}
-@keyframes rec-halo-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.95;
-  }
-  50% {
-    transform: scale(1.18);
-    opacity: 0.65;
-  }
+  border-color: var(--dl-track);
 }
 .sdot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   flex: none;
-  box-sizing: border-box;
   transition:
     background-color 180ms ease,
     opacity 180ms ease;
 }
 .sdot.ready {
-  background: #f4212e;
+  background: var(--dl-status-success);
   opacity: 1;
 }
-/* A quiet neutral dot while the host has not delivered its first sample yet. */
 .sdot.arming {
-  background: rgba(255, 255, 255, 0.55);
-  opacity: 0.55;
-  animation: none;
-}
-.stimer {
-  font-size: 12px;
-  color: var(--s-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 240ms ease 80ms;
-}
-.scard.open .stimer {
-  opacity: 1;
+  background: var(--dl-ink-primary);
+  opacity: 0.28;
 }
 
-/* Waveform — reactive only after the first microphone callback. While arming,
-   a muted travelling pulse acknowledges the shortcut without pretending that
-   audio levels are already being received. */
+/* Dots & Pulse alternative voice visualizers */
+.swave-dots i {
+  width: 3.5px;
+  min-height: 3.5px;
+  max-height: 13px;
+  border-radius: 9999px;
+}
+.spulse {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 16px;
+  flex: none;
+}
+.spulse-ring {
+  position: absolute;
+  width: 24px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--dl-status-success);
+  opacity: 0.28;
+  transition:
+    transform 80ms ease-out,
+    opacity 80ms ease-out;
+}
+.spulse-core {
+  width: 18px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--dl-status-success);
+  transition: transform 60ms linear;
+}
+.spulse.arming .spulse-core {
+  background: var(--dl-ink-primary);
+  opacity: 0.28;
+}
+.sribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  flex: none;
+}
+.sribbon svg path {
+  transition: d 55ms linear;
+}
+
+/* Waveform — crisp deep charcoal bars on the pure-white matte pill */
 .swave {
   display: flex;
   align-items: center;
   gap: 2.5px;
-  padding-right: 4px;
   height: 16px;
   flex: none;
 }
 .swave i {
-  width: 2px;
+  width: 2.25px;
   min-height: 3px;
   max-height: 16px;
   border-radius: 9999px;
   background: var(--s-wave-grad);
   will-change: height, opacity;
   transition:
-    height 70ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 180ms ease,
-    opacity 180ms ease;
+    height 42ms linear,
+    opacity 60ms linear,
+    background-color 180ms ease;
 }
 .swave.arming i {
   height: 6px !important;
-  background: var(--s-muted);
-  opacity: 0.35;
+  background: var(--dl-ink-primary);
+  opacity: 0.25;
   animation: swave-arming 900ms ease-in-out infinite;
 }
 .swave.arming i:nth-child(2),
@@ -478,55 +717,22 @@
   0%,
   100% {
     transform: scaleY(0.55);
-    opacity: 0.25;
+    opacity: 0.18;
   }
   50% {
-    transform: scaleY(1.5);
-    opacity: 0.7;
+    transform: scaleY(1.45);
+    opacity: 0.52;
   }
 }
-.sx {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  flex: none;
-  padding: 0;
-  border: 0;
-  -webkit-appearance: none;
-  appearance: none;
+
+/* Working state (transcribing / polishing) — exact thick gray Ring track + crisp black arc */
+.sspinner {
+  width: 18px;
+  height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--s-muted);
-  background: var(--s-hair);
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    transform 100ms ease;
-}
-.sx svg {
-  width: 9px;
-  height: 9px;
-  display: block;
-}
-.sx:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  transform: scale(1.08);
-}
-.sx:active {
-  transform: scale(0.92);
-}
-
-/* working state (transcribing / polishing) — Twitter Blue spinner + crisp label */
-.sspinner {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid rgba(29, 161, 242, 0.18);
-  border-top-color: var(--s-accent);
-  border-right-color: rgba(29, 161, 242, 0.55);
+  color: var(--dl-ink-primary);
   animation: sspin 0.85s linear infinite;
   flex: none;
   will-change: transform;
@@ -537,19 +743,23 @@
   }
 }
 .swork-label {
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--s-text);
   white-space: nowrap;
-  padding: 0 8px; /* breathing room from the spinner / cancel when content-sized */
-  /* Safety net: ellipsize rather than clip if a label exceeds the max pill width. */
+  padding: 0 8px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ov-island,
+  .ov-body-main,
+  .ov-body-sat,
+  .ov-sat-btn,
+  .ov-sat-glyph,
   .scard,
   .stext,
   .sdot-halo,
@@ -559,5 +769,6 @@
   .sspinner {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
   }
 }

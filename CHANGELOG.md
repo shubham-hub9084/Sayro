@@ -6,6 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.0.4] - 2026-12-29
+
+### Added
+- **Overlay Pill Studio (`Settings → Advanced → Overlay`)**:
+  - Interactive live preview stage with `Listening` / `Working` toggle, live animated voice bars, and one-click **Reset**.
+  - **6 curated theme presets** (`Auto`, `Obsidian`, `Sayro Blue`, `Glass` frosted blur, `Pearl`, and `Ember`) that pair surface, ink, rim, and matching accent harmoniously.
+  - Full live customization synced instantly via `overlay-prefs-changed`: **Pill Size** (`Compact` / `Standard` / `Wide`), **Corner Shape** (`Capsule` / `Squircle`), **Voice Visualizer** (`Bars` / `Dots` / `Wave` / `Pulse`), **Accent Color** (6 swatches), **Animation Feel** (`Snappy` / `Smooth` / `Gentle`), **Opacity** (`80%` / `90%` / `100%`), plus toggles for **Voice-Reactive Glow**, **Show Status Dot**, and **Show Cancel Button**.
+- **New UI Components**: Added `src/components/ui/pill-island.tsx`, `src/components/ui/beui-switch.tsx`, `src/lib/utils.ts` (`cn()`), and `src/lib/utils/overlayPrefs.ts`.
+
+### Changed
+- **Liquid Gooey Floating Pill & Voice Sync**:
+  - Upgraded the recording overlay with a two-body SVG liquid metaball split/merge animation (main pill + detached cancel circle), steady outer drop-shadow wrapper, and synced `480ms` native hide delay in `src-tauri/src/overlay.rs`.
+  - Shortened the default pill length (`224px` → `185px` total with cancel circle) and removed the elapsed countdown/timer for a cleaner, centered silhouette.
+  - Automatically syncs with Sayro's `system` / `light` / `dark` theme (both on show and live on `theme-changed`).
+  - Upgraded waveform responsiveness to map all 16 speech FFT buckets across 9 center-weighted bars with noise gating and fast-attack / smooth-decay smoothing.
+- **Weighted Spring Switches App-Wide**: Upgraded the shared `Switch.tsx` (all 24 switches) with `beui-switch` weighted spring physics (`stiffness: 800, damping: 80, mass: 4`), directional press stretch, and disabled shake feedback.
+
+### Fixed
+- **Switch Dot Alignment**: Replaced rem-based `w-10` (which rendered at `36.25px` under `:root { font-size: 14.5px }`) with pixel-exact `w-[40px] h-[22px] p-[2px]` dimensions so the `18px` thumb sits perfectly centered with a `2px` margin on all sides.
+- **Version Fallbacks & Docs**: Updated fallback version strings in `Sidebar.tsx`, `Footer.tsx`, `AboutSettings.tsx`, and `README.md` to `1.0.4`.
+
+---
+
 ## [1.0.3] - 2026-12-29
 
 ### Added

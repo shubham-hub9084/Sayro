@@ -132,14 +132,12 @@ Sayro is distributed as a native **Windows 10/11 (64-bit)** installer so you can
 
 ---
 
-## What's New in v1.0.2
+## What's New in v1.0.4
 
-- **Twitter (`@serafimcloud`) Light & Dark Theme:** Refreshed palette across the entire app and floating pill (OLED `#000000` / `#17181c` / `#1c9cf0` Dark; `#ffffff` / `#f7f8f8` / `#1e9df1` Light).
-- **Sayro Acoustic Voice Orb:** Custom animated 5-bar waveform orb with concentric pulse rings replacing the old waving hand mascot everywhere.
-- **Complete Hand Logo Cleanup:** Deleted unused `SayroMascot.tsx` & `Mascot.tsx`, replaced the 28 KB hand SVG in `TrayIcon.tsx` with a clean Sayro waveform mark, and removed dead wave/slap/burst CSS.
-- **Studio UI, Motion & 21st.dev Animated Icons:** Layered depth, tonal category accents, smooth tab transitions, and ISC-licensed Lucide hover-animated icons across the Sidebar and page headers.
-- **Visual-First Help & Tutorials + Guided Tour:** Compact `720 × 600`-friendly redesign with mini-UI step previews, animated circular progress ring, and live saved hotkey keycaps.
-- **Reliable Model Downloads for New Windows Users:** Direct resumable HTTP downloads into `%APPDATA%\com.sayro.app\models\` with mirror fallback, SHA-256 verification, and Windows Defender-safe rename retries.
+- **Customizable Overlay Pill Studio (`Settings → Advanced → Overlay`):** Live interactive preview (`Listening` / `Working`), 6 curated presets (`Auto`, `Obsidian`, `Sayro Blue`, `Glass`, `Pearl`, `Ember`), sizes (`Compact` / `Standard` / `Wide`), shapes (`Capsule` / `Squircle`), 4 voice visualizers (`Bars` / `Dots` / `Wave` / `Pulse`), 6 accent colors, animation speeds, opacity, voice-reactive glow, and toggles for the status dot & cancel circle.
+- **Liquid Gooey Pill & Theme Sync:** Two-body SVG metaball split/merge animation with a shorter default pill, no countdown timer, instant `system` / `dark` / `light` theme syncing, and fast-attack 16-bucket voice-synced waveform response.
+- **Weighted Spring Switches App-Wide:** Upgraded all 24 toggles with `beui-switch` spring physics, directional press stretch, disabled shake feedback, and pixel-aligned thumb spacing under Sayro's `14.5px` root font.
+- **Synced Version & Installer Improvements:** Includes `v1.0.3`'s `com.sayro.app` identifier migration, model download-to-load fix, and NSIS uninstall model prompt.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the complete version history.
 

@@ -11,7 +11,7 @@ interface FooterProps {
 }
 
 const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
-  const [version, setVersion] = useState("1.0.2");
+  const [version, setVersion] = useState("1.0.4");
 
   useEffect(() => {
     const fetchVersion = async () => {
@@ -20,7 +20,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("1.0.2");
+        setVersion("1.0.4");
       }
     };
 

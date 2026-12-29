@@ -43,7 +43,7 @@ export const AboutSettings: React.FC = () => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("1.0.2");
+        setVersion("1.0.4");
       }
     };
 
@@ -203,7 +203,7 @@ export const AboutSettings: React.FC = () => {
               </span>
               {/* eslint-disable-next-line i18next/no-literal-string */}
               <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-secondary-container border border-logo-primary/25 text-on-secondary-container tabular-nums">
-                v{version || "1.0.2"}
+                v{version || "1.0.4"}
               </span>
             </div>
             <p className="text-[12px] leading-[16px] text-ink-3">
@@ -244,7 +244,7 @@ export const AboutSettings: React.FC = () => {
             grouped={true}
           >
             {/* eslint-disable-next-line i18next/no-literal-string */}
-            <span className="text-sm font-mono">v{version || "1.0.2"}</span>
+            <span className="text-sm font-mono">v{version || "1.0.4"}</span>
           </SettingContainer>
 
           <ShowWhatsNewOnUpdate descriptionMode="inline" grouped={true} />
