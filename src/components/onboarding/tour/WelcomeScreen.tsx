@@ -121,13 +121,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         {/* Subtle trust icon chips */}
         <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-ink-2">
           <span className="inline-flex items-center gap-1 rounded-full border border-line bg-background/70 px-2.5 py-1">
-            <Zap className="h-3 w-3 text-[var(--guide-models)]" /> Live
+            <Zap className="h-3 w-3 text-[var(--guide-models)]" />{" "}
+            {t("tour.welcome.badgeLive", { defaultValue: "Live" })}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-line bg-background/70 px-2.5 py-1">
-            <RotateCcw className="h-3 w-3 text-[var(--guide-advanced)]" /> Safe undo
+            <RotateCcw className="h-3 w-3 text-[var(--guide-advanced)]" />{" "}
+            {t("tour.welcome.badgeUndo", { defaultValue: "Safe undo" })}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-line bg-background/70 px-2.5 py-1">
-            <ShieldCheck className="h-3 w-3 text-[var(--guide-post)]" /> Offline
+            <ShieldCheck className="h-3 w-3 text-[var(--guide-post)]" />{" "}
+            {t("tour.welcome.badgeOffline", { defaultValue: "Offline" })}
           </span>
         </div>
 

@@ -181,7 +181,7 @@ export const AboutSettings: React.FC = () => {
           style={{ color: "var(--guide-models)" }}
         >
           <InfoAnimatedIcon className="h-3.5 w-3.5" />
-          App & Updates
+          {t("settings.about.eyebrow", { defaultValue: "App & Updates" })}
         </div>
         <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
           {t("sidebar.about")}

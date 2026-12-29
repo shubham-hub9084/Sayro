@@ -191,7 +191,11 @@ fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<Header
     );
     headers.insert(
         USER_AGENT,
-        HeaderValue::from_static("Sayro/1.0 (+https://github.com/shubham-hub9084/Sayro)"),
+        HeaderValue::from_static(concat!(
+            "Sayro/",
+            env!("CARGO_PKG_VERSION"),
+            " (+https://github.com/shubham-hub9084/Sayro)"
+        )),
     );
     headers.insert("X-Title", HeaderValue::from_static("Sayro"));
 

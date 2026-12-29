@@ -96,8 +96,11 @@ pub(super) fn rename_with_retry(src: &Path, dst: &Path) -> Result<()> {
             Ok(()) => return Ok(()),
             Err(e) => {
                 let raw = e.raw_os_error();
-                let transient = matches!(raw, Some(5) | Some(32) | Some(33))
-                    || e.kind() == std::io::ErrorKind::PermissionDenied;
+                let transient = matches!(raw, Some(5) | Some(32) | Some(33) | Some(183))
+                    || matches!(
+                        e.kind(),
+                        std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::AlreadyExists
+                    );
                 if !transient || attempt == DELAYS_MS.len() {
                     last_err = Some(e);
                     break;

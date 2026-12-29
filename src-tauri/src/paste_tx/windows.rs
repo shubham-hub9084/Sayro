@@ -14,9 +14,9 @@
 //! signals the transcript is published, then returns; the wait, guarded
 //! restore and auto-submit all finish on the worker.
 
-use std::sync::{mpsc::Sender, Arc, Mutex, Once};
+use std::sync::{mpsc::Sender, Arc, Mutex, MutexGuard, Once};
 use std::thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use log::{error, info, warn};
 use tauri::Manager;
@@ -52,8 +52,34 @@ use windows::Win32::UI::WindowsAndMessaging::{
 const CLASS_NAME: PCWSTR = w!("HandyPasteTxWindow");
 const TIMER_ID: usize = 1;
 const TIMER_INTERVAL_MS: u32 = 25;
-/// Skip clipboard formats larger than this when snapshotting.
+/// Skip individual clipboard formats larger than this when snapshotting.
 const MAX_FORMAT_BYTES: usize = 64 * 1024 * 1024;
+/// Cap the combined snapshot across all formats to avoid multi-format memory spikes.
+const MAX_TOTAL_SNAPSHOT_BYTES: usize = 64 * 1024 * 1024;
+/// How long the caller waits for the worker thread to snapshot and publish.
+const READY_TIMEOUT: Duration = Duration::from_secs(2);
+/// Retry attempts when another app (clipboard manager, RDP, Electron) briefly holds the clipboard.
+const OPEN_CLIPBOARD_ATTEMPTS: usize = 5;
+
+fn lock_unpoison<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+unsafe fn open_clipboard_with_retry(hwnd: Option<HWND>) -> Result<(), windows::core::Error> {
+    let mut last_err = None;
+    for attempt in 0..OPEN_CLIPBOARD_ATTEMPTS {
+        match OpenClipboard(hwnd) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                last_err = Some(e);
+                if attempt + 1 < OPEN_CLIPBOARD_ATTEMPTS {
+                    thread::sleep(Duration::from_millis(5 * (attempt as u64 + 1)));
+                }
+            }
+        }
+    }
+    Err(last_err.unwrap_or_else(windows::core::Error::from_win32))
+}
 
 const IMAGE_BITMAP_TYPE: GDI_IMAGE_TYPE = GDI_IMAGE_TYPE(0);
 const LR_CREATEDIBSECTION_FLAG: IMAGE_FLAGS = IMAGE_FLAGS(0x2000);
@@ -232,7 +258,7 @@ fn flush_pending() {
     if previous.auto_submit && receipt {
         send_auto_submit(&previous);
     }
-    let sequence = *previous.sequence.lock().unwrap();
+    let sequence = *lock_unpoison(&previous.sequence);
     let still_ours = unsafe { GetClipboardSequenceNumber() } == sequence;
     if still_ours {
         unsafe { settle_clipboard(&previous) };
@@ -248,7 +274,7 @@ unsafe fn settle_clipboard(shared: &WinTxShared) {
         restore_snapshot(shared);
         return;
     }
-    if OpenClipboard(None).is_err() {
+    if unsafe { open_clipboard_with_retry(None) }.is_err() {
         warn!("[reliable-paste] could not open clipboard to leave transcript");
         return;
     }
@@ -260,7 +286,7 @@ unsafe fn settle_clipboard(shared: &WinTxShared) {
 
 /// Restores the snapshotted clipboard contents. Safe to call from any thread.
 unsafe fn restore_snapshot(shared: &WinTxShared) {
-    if OpenClipboard(None).is_err() {
+    if unsafe { open_clipboard_with_retry(None) }.is_err() {
         warn!("[reliable-paste] could not open clipboard to restore");
         return;
     }
@@ -296,8 +322,9 @@ unsafe fn restore_snapshot(shared: &WinTxShared) {
 }
 
 unsafe fn snapshot_clipboard(hwnd: HWND, shared: &WinTxShared) -> Result<(), String> {
-    OpenClipboard(Some(hwnd)).map_err(|e| format!("OpenClipboard failed: {e}"))?;
+    open_clipboard_with_retry(Some(hwnd)).map_err(|e| format!("OpenClipboard failed: {e}"))?;
     let mut formats = Vec::new();
+    let mut total_bytes: usize = 0;
     let mut format = 0u32;
     loop {
         format = EnumClipboardFormats(format);
@@ -332,7 +359,10 @@ unsafe fn snapshot_clipboard(hwnd: HWND, shared: &WinTxShared) -> Result<(), Str
         if let Ok(handle) = GetClipboardData(format) {
             let hg = HGLOBAL(handle.0);
             let size = GlobalSize(hg);
-            if size == 0 || size > MAX_FORMAT_BYTES {
+            if size == 0
+                || size > MAX_FORMAT_BYTES
+                || total_bytes.saturating_add(size) > MAX_TOTAL_SNAPSHOT_BYTES
+            {
                 continue;
             }
             let ptr = GlobalLock(hg) as *const u8;
@@ -341,6 +371,7 @@ unsafe fn snapshot_clipboard(hwnd: HWND, shared: &WinTxShared) -> Result<(), Str
             }
             let data = std::slice::from_raw_parts(ptr, size).to_vec();
             let _ = GlobalUnlock(hg);
+            total_bytes = total_bytes.saturating_add(data.len());
             formats.push(SavedFormat { format, data });
         }
     }
@@ -355,7 +386,7 @@ unsafe fn snapshot_clipboard(hwnd: HWND, shared: &WinTxShared) -> Result<(), Str
 /// history / cloud / monitoring opt-out markers (the same formats Chrome uses
 /// for Incognito copies). Returns the new clipboard sequence number.
 unsafe fn publish(hwnd: HWND) -> Result<u32, String> {
-    OpenClipboard(Some(hwnd)).map_err(|e| format!("OpenClipboard failed: {e}"))?;
+    open_clipboard_with_retry(Some(hwnd)).map_err(|e| format!("OpenClipboard failed: {e}"))?;
     let published = publish_formats();
     let closed = CloseClipboard();
     published?;
@@ -460,7 +491,7 @@ fn on_timer(_hwnd: HWND, shared: &WinTxShared) {
         send_auto_submit(shared);
     }
 
-    let sequence = *shared.sequence.lock().unwrap();
+    let sequence = *lock_unpoison(&shared.sequence);
     let still_ours = !ownership_lost && unsafe { GetClipboardSequenceNumber() } == sequence;
     if still_ours {
         unsafe { settle_clipboard(shared) };
@@ -553,8 +584,8 @@ fn pump_thread(shared: Arc<WinTxShared>, ready: Sender<Result<(), String>>) {
                 return;
             }
         };
-        *shared.sequence.lock().unwrap() = sequence;
-        shared.state.lock().unwrap().published_at = Instant::now();
+        *lock_unpoison(&shared.sequence) = sequence;
+        lock_unpoison(&shared.state).published_at = Instant::now();
         if let Ok(mut slot) = PENDING.lock() {
             *slot = Some(shared.clone());
         }
@@ -598,16 +629,23 @@ pub(super) fn run(
 
     // Wait until the transcript is actually published (or the worker reports
     // why it could not) before injecting the chord.
-    match ready_rx.recv() {
+    match ready_rx.recv_timeout(READY_TIMEOUT) {
         Ok(Ok(())) => {}
         Ok(Err(e)) => return Err(e),
-        Err(_) => return Err("reliable paste worker died before publishing".to_string()),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            return Err(format!(
+                "reliable paste worker timed out after {READY_TIMEOUT:?} before publishing"
+            ));
+        }
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+            return Err("reliable paste worker died before publishing".to_string());
+        }
     }
     info!("[reliable-paste] published transcript (delayed render)");
 
     // Mark injection *before* sending: enigo holds the chord for ~100ms and a
     // fast target may legitimately read while the chord is still held.
-    shared.state.lock().unwrap().injected_at = Some(Instant::now());
+    lock_unpoison(&shared.state).injected_at = Some(Instant::now());
     match send_chord(enigo, paste_method) {
         Ok(()) => {
             info!("[reliable-paste] paste chord sent ({paste_method:?})");
@@ -615,7 +653,7 @@ pub(super) fn run(
         Err(e) => {
             // Keep the transaction alive: the worker restores the clipboard
             // after the short failed-injection timeout.
-            shared.state.lock().unwrap().injection_failed = true;
+            lock_unpoison(&shared.state).injection_failed = true;
             error!("[reliable-paste] failed to send paste chord: {e}");
         }
     }

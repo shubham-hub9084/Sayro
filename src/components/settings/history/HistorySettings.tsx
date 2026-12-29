@@ -423,7 +423,9 @@ export const HistorySettings: React.FC = () => {
             style={{ color: "var(--guide-advanced)" }}
           >
             <HistoryIcon className="h-3 w-3" />
-            Local Transcripts
+            {t("settings.history.eyebrow", {
+              defaultValue: "Local Transcripts",
+            })}
           </div>
           <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
             {t("settings.history.title")}

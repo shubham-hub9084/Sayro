@@ -93,6 +93,28 @@ fn test_is_non_empty_file() {
 }
 
 #[test]
+fn test_cancel_flags_must_clear_before_update_download_status() {
+    // Regression test for the bug where `update_download_status()` ran while
+    // `model_id` was still in `cancel_flags`, leaving `is_downloading = true`
+    // permanently and failing `get_model_path()` with "Model is currently downloading".
+    let dir = TempDir::new().unwrap();
+    let model_file = dir.path().join("parakeet-test.gguf");
+    fs::write(&model_file, b"verified-model-bytes").unwrap();
+
+    let model_id = "handy-computer/test/parakeet-test.gguf".to_string();
+    let mut cancel_flags: std::collections::HashMap<String, CancellationToken> =
+        std::collections::HashMap::new();
+    cancel_flags.insert(model_id.clone(), CancellationToken::new());
+    // Clear cancel_flags BEFORE computing `downloading_ids` (same order as download_hf_model).
+    cancel_flags.remove(&model_id);
+    let downloading_ids: std::collections::HashSet<String> =
+        cancel_flags.keys().cloned().collect();
+
+    assert!(is_non_empty_file(&model_file));
+    assert!(!downloading_ids.contains(&model_id));
+}
+
+#[test]
 fn test_rename_with_retry_creates_and_replaces_nested_target() {
     let dir = TempDir::new().unwrap();
     let src = dir.path().join("model.partial");

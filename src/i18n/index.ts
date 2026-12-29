@@ -1,7 +1,8 @@
-import i18n from "i18next";
+import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { locale } from "@tauri-apps/plugin-os";
 import { LANGUAGE_METADATA } from "./languages";
+import enTranslation from "./locales/en/translation.json";
 import { commands } from "@/bindings";
 import {
   getLanguageDirection,
@@ -9,23 +10,52 @@ import {
   updateDocumentLanguage,
 } from "@/lib/utils/rtl";
 
-// Auto-discover translation files using Vite's glob import
-const localeModules = import.meta.glob<{ default: Record<string, unknown> }>(
+// Bundle English eagerly for instant first paint; lazy-load all other locales
+// on demand so both the main window and the lightweight recording overlay avoid
+// parsing and holding ~1.5 MB of unused translations in memory.
+const localeLoaders = import.meta.glob<{ default: Record<string, unknown> }>([
   "./locales/*/translation.json",
-  { eager: true },
-);
+  "!./locales/en/translation.json",
+]);
 
-// Build resources from discovered locale files
-const resources: Record<string, { translation: Record<string, unknown> }> = {};
-for (const [path, module] of Object.entries(localeModules)) {
+const loaderByCode: Record<
+  string,
+  () => Promise<{ default: Record<string, unknown> }>
+> = {};
+for (const [path, loader] of Object.entries(localeLoaders)) {
   const langCode = path.match(/\.\/locales\/(.+)\/translation\.json/)?.[1];
   if (langCode) {
-    resources[langCode] = { translation: module.default };
+    loaderByCode[langCode] = loader;
   }
 }
 
-// Build supported languages list from discovered locales + metadata
-export const SUPPORTED_LANGUAGES = Object.keys(resources)
+const lazyLocaleBackend: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, _namespace, callback) {
+    if (language === "en") {
+      callback(null, enTranslation);
+      return;
+    }
+    const loader = loaderByCode[language];
+    if (!loader) {
+      callback(new Error(`No translation bundle found for "${language}"`), false);
+      return;
+    }
+    loader()
+      .then((module) => callback(null, module.default))
+      .catch((error: unknown) =>
+        callback(
+          error instanceof Error ? error : new Error(String(error)),
+          false,
+        ),
+      );
+  },
+};
+
+// Build supported languages list from English + discovered lazy locales + metadata
+const availableLanguageCodes = ["en", ...Object.keys(loaderByCode)];
+export const SUPPORTED_LANGUAGES = availableLanguageCodes
   .map((code) => {
     const meta = LANGUAGE_METADATA[code];
     if (!meta) {
@@ -85,19 +115,23 @@ export const getSupportedLanguage = (
   return supported ? supported.code : null;
 };
 
-// Initialize i18n with English as default
-// Language will be synced from settings after init
-i18n.use(initReactI18next).init({
-  resources,
-  lng: "en",
-  fallbackLng: "en",
-  interpolation: {
-    escapeValue: false, // React already escapes values
-  },
-  react: {
-    useSuspense: false, // Disable suspense for SSR compatibility
-  },
-});
+// Initialize i18n with English bundled eagerly and other locales lazy-loaded.
+// Language will be synced from settings after init.
+i18n
+  .use(lazyLocaleBackend)
+  .use(initReactI18next)
+  .init({
+    resources: { en: { translation: enTranslation } },
+    partialBundledLanguages: true,
+    lng: "en",
+    fallbackLng: "en",
+    interpolation: {
+      escapeValue: false, // React already escapes values
+    },
+    react: {
+      useSuspense: false, // Disable suspense for SSR compatibility
+    },
+  });
 
 // Sync language from app settings
 export const syncLanguageFromSettings = async () => {

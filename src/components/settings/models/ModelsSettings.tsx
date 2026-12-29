@@ -152,7 +152,9 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
             style={{ color: "var(--guide-models)" }}
           >
             <CpuAnimatedIcon className="h-3.5 w-3.5" />
-            Offline Engines
+            {t("settings.models.eyebrow", {
+              defaultValue: "Offline Engines",
+            })}
           </div>
           <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
             {t("settings.models.title")}

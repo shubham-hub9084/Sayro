@@ -67,7 +67,7 @@ Sayro is distributed as a native **Windows 10/11 (64-bit)** installer so you can
 5. Launch **Sayro** from the Start Menu or Desktop shortcut.
 6. Complete the interactive **First-Time Product Tour** to download a speech model and configure your global hotkey (`Ctrl + Space` by default).
 
-> **Updating & Uninstalling:** Sayro automatically checks GitHub Releases (can be toggled in **Settings → About**) and prompts with a one-click update toast when a new version is published. To uninstall, use **Windows Settings → Apps → Installed apps → Sayro**.
+> **Updating & Uninstalling:** Sayro automatically checks GitHub Releases (can be toggled in **Settings → About**) and prompts with a one-click update toast when a new version is published. To uninstall, use **Windows Settings → Apps → Installed apps → Sayro** — at the end of uninstall, Sayro asks whether to **keep your downloaded AI speech models** (recommended) or **completely delete all models and app data**.
 
 ---
 
@@ -139,7 +139,7 @@ Sayro is distributed as a native **Windows 10/11 (64-bit)** installer so you can
 - **Complete Hand Logo Cleanup:** Deleted unused `SayroMascot.tsx` & `Mascot.tsx`, replaced the 28 KB hand SVG in `TrayIcon.tsx` with a clean Sayro waveform mark, and removed dead wave/slap/burst CSS.
 - **Studio UI, Motion & 21st.dev Animated Icons:** Layered depth, tonal category accents, smooth tab transitions, and ISC-licensed Lucide hover-animated icons across the Sidebar and page headers.
 - **Visual-First Help & Tutorials + Guided Tour:** Compact `720 × 600`-friendly redesign with mini-UI step previews, animated circular progress ring, and live saved hotkey keycaps.
-- **Reliable Model Downloads for New Windows Users:** Direct resumable HTTP downloads into `%APPDATA%\com.pais.handy\models\` with mirror fallback, SHA-256 verification, and Windows Defender-safe rename retries.
+- **Reliable Model Downloads for New Windows Users:** Direct resumable HTTP downloads into `%APPDATA%\com.sayro.app\models\` with mirror fallback, SHA-256 verification, and Windows Defender-safe rename retries.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the complete version history.
 
@@ -179,7 +179,7 @@ Sayro processes your speech **locally on your Windows machine** by default:
 | --- | --- | --- |
 | Microphone Capture & Silero VAD | Local (Windows) | None |
 | Speech-to-Text (`Parakeet`, `Whisper`, `Canary`, `Nemotron`, `Cohere`) | Local (Vulkan GPU / CPU) | None |
-| Recordings (`sayro-*.wav`) & `history.db` | Local (`%APPDATA%\com.pais.handy` or `<exe>\Data` in Portable mode) | None |
+| Recordings (`sayro-*.wav`) & `history.db` | Local (`%APPDATA%\com.sayro.app` or `<exe>\Data` in Portable mode) | None |
 | Rule-Based Post Processing (Punctuation, Fillers, Lists) | Local | None |
 | Speech Model Downloads | Direct download from Hugging Face / configured mirrors | Requested only when you click Download |
 | Update Checks | GitHub Releases (`latest.json`) | Requested on startup / **Check for Updates** when enabled |
@@ -207,7 +207,7 @@ Sayro includes **zero telemetry** and ships with **no bundled or hardcoded API k
 Yes. Once you download a speech model in **Models**, dictation, Silero VAD, voice punctuation, filler removal, smart lists, custom words, and history work completely offline.
 
 **Where are my recordings and models stored?**
-By default in `%APPDATA%\com.pais.handy` (you can inspect both data and log folders directly inside **Settings → About**). If launched with the portable flag (`/PORTABLE`), data stays alongside the executable in a `Data` folder.
+By default in `%APPDATA%\com.sayro.app` (you can inspect both data and log folders directly inside **Settings → About**). Existing installs automatically migrate from the legacy `com.pais.handy` folder on first launch. If launched with the portable flag (`/PORTABLE`), data stays alongside the executable in a `Data` folder.
 
 **Why do I need an API key for AI Post Processing?**
 Cloud LLM rewriting (such as grammar refinement via Groq, OpenAI, Anthropic, etc.) requires your own provider API key entered locally in **Post Process**. Sayro does not bundle paid API credentials. If you do not configure a key or are offline, local rule-based cleanup still runs.

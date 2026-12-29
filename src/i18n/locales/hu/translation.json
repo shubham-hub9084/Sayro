@@ -81,12 +81,12 @@
       "openSettings": "Beállítások megnyitása",
       "allowed": "Engedélyezve",
       "waiting": "Várakozás",
-      "turnOnMac": "Kapcsold be a Handyt a Rendszerbeállításokban, majd gyere vissza ide.",
+      "turnOnMac": "Kapcsold be a Sayrot a Rendszerbeállításokban, majd gyere vissza ide.",
       "turnOnWindows": "Kapcsold be a mikrofonhozzáférést a Windows beállításaiban, majd gyere vissza ide.",
       "hintBoth": "A folytatáshoz engedélyezd mindkettőt",
       "hintMicrophone": "A folytatáshoz engedélyezd a mikrofont",
       "welcomeBack": "Üdv újra! Ott folytatjuk, ahol abbahagytad.",
-      "relaunch": "Ezután sem reagál a billentyűparancs? <relaunch>Indítsd újra a Handyt</relaunch>, és pontosan ide térsz vissza."
+      "relaunch": "Ezután sem reagál a billentyűparancs? <relaunch>Indítsd újra a Sayrot</relaunch>, és pontosan ide térsz vissza."
     },
     "shell": {
       "back": "Vissza",
@@ -400,7 +400,7 @@
         "fits": "A nyelveidhez",
         "untested": "Nem tesztelt"
       },
-      "untestedNote": "Nem teszteltük őket a Handyvel. Lassabbak lehetnek, vagy több hibát véthetnek.",
+      "untestedNote": "Nem teszteltük őket a Sayrovel. Lassabbak lehetnek, vagy több hibát véthetnek.",
       "untestedHidden_one": "Még {{count}} modell nincs diktálásra hangolva. Kereséssel megtalálod.",
       "untestedHidden_other": "Még {{count}} modell nincs diktálásra hangolva. Kereséssel megtalálod őket.",
       "emptyYours": "Még nincs modell. Válassz egyet lent: letöltődik, majd a Sayro használja.",
@@ -424,14 +424,14 @@
         "marks": "? még nem mértük. – nem érti az adott nyelvet."
       },
       "retiredNotice": {
-        "title": "A régi modellek már nem működnek a Handyvel",
+        "title": "A régi modellek már nem működnek a Sayrovel",
         "description": "{{size}} helyet foglalnak a számítógépeden.",
         "delete": "Modellek törlése",
         "deleteFailed": "Néhány régi modellt nem sikerült törölni. A részleteket a naplóban találod."
       },
       "rescan": {
         "label": "Újrakeresés",
-        "tooltip": "A modellek mappájába vagy a Hugging Face gyorsítótárába a Handyn kívül hozzáadott modellek keresése"
+        "tooltip": "A modellek mappájába vagy a Hugging Face gyorsítótárába a Sayron kívül hozzáadott modellek keresése"
       }
     },
     "languages": {
@@ -862,7 +862,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Billentyűzet-diagnosztika",
-        "description": "Ellenőrzi, eljutnak-e a billentyűesemények a Handyhez. Csak az események számát rögzíti, soha azt, hogy mely billentyűket nyomod meg.",
+        "description": "Ellenőrzi, eljutnak-e a billentyűesemények a Sayrohez. Csak az események számát rögzíti, soha azt, hogy mely billentyűket nyomod meg.",
         "run": "10 mp-es diagnosztika futtatása",
         "running": "Figyelés… nyomd meg néhányszor a billentyűparancsodat (pl. Option+Space)",
         "secureInputLabel": "Biztonságos bevitel",
@@ -876,7 +876,7 @@
         "mouse": "Egér",
         "verdictBlocked": "A Biztonságos bevitel blokkolja a billentyűeseményeket, a billentyűparancsok nem működhetnek, amíg ez meg nem oldódik.",
         "verdictSuspicious": "Módosítóesemények érkeztek, de billentyűesemények nem: valami elnyeli a billentyűket, bár a Biztonságos bevitel kikapcsoltnak jelzi magát. Jelezd ezt a GitHubon.",
-        "verdictOk": "A billentyűesemények rendesen eljutnak a Handyhez.",
+        "verdictOk": "A billentyűesemények rendesen eljutnak a Sayrohez.",
         "verdictNoEvents": "Nem érkezett esemény. Nyomtál meg billentyűket a teszt alatt?",
         "failed": "A diagnosztika sikertelen: {{error}}"
       }

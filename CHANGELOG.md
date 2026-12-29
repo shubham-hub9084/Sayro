@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.0.3] - 2026-12-29
+
+### Added
+- **App Identifier Migration (`com.sayro.app`)**: Switched app identifier to `com.sayro.app` with automatic, non-destructive migration of settings, history, recordings, and downloaded models from `%APPDATA%\com.pais.handy` on first launch.
+- **Uninstall Model Prompt**: Updated the Windows NSIS uninstaller to ask whether to keep downloaded AI speech models (recommended) or delete all models and app data.
+
+### Changed
+- **Performance Optimizations**:
+  - Added an in-memory `AppSettings` cache (`RwLock`) and one-time corrupt-store check in `settings.rs` to eliminate repeated disk reads and JSON parsing on every hotkey/watcher/pipeline call.
+  - Short-circuited the background idle watcher in `transcription.rs` when no model is loaded.
+  - Lazy-loaded the 27 non-English i18n locales on demand (keeping English bundled eagerly), shrinking the shared chunk loaded by both the main window and floating overlay from **1,513.1 KB** to **258.5 KB (−83%)**.
+  - Reused a single SQLite connection with WAL mode, `synchronous = NORMAL`, `busy_timeout = 5s`, and transactional batch deletes in `history.rs`.
+  - Offloaded blocking SQLite/FS operations, `stop_recording()`, and `transcribe_recording()` onto `spawn_blocking` so Tokio async workers stay responsive.
+- **Tour, Help & Docs Polish**: Refined visual previews in Tour/Welcome/Help settings, updated Settings page headers and locale strings (`da`, `hu`, `ko`, `sv`), and updated docs (`README.md`, `SECURITY.md`, `SUPPORT.md`) to reflect `com.sayro.app`.
+
+### Fixed
+- **Windows Reliable Paste & Startup Hardening**: Added `OpenClipboard` retry/backoff, a 2s `recv_timeout` on worker readiness, a combined 64 MB snapshot cap, and poison-safe mutex locking in `paste_tx/windows.rs`. Removed `.unwrap()` panics during tray icon creation in `lib.rs` and updated `User-Agent` in `llm_client.rs` to use `CARGO_PKG_VERSION`.
+- **Model Download Completion & Windows Rename Retries**: Cleared `cancel_flags` before refreshing status/emitting `model-download-complete`, dropped the guard before emitting detector events, and treated Windows `ERROR_ALREADY_EXISTS` (183) as transient in `rename_with_retry`.
+
+---
+
 ## [1.0.2] - 2026-12-29
 
 ### Added

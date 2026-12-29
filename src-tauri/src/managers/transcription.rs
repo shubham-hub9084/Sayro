@@ -317,16 +317,6 @@ impl TranscriptionManager {
                         break;
                     }
 
-                    let settings = get_settings(&app_handle_cloned);
-                    let timeout = settings.model_unload_timeout;
-
-                    // Skip Immediately — that variant is handled by
-                    // maybe_unload_immediately() after each transcription.
-                    // Treating it as 0s here would unload the model mid-recording.
-                    if timeout == ModelUnloadTimeout::Immediately {
-                        continue;
-                    }
-
                     // While recording or transcribing a file, keep the idle
                     // timer fresh so the model is never unloaded mid-session.
                     let is_recording = app_handle_cloned
@@ -334,6 +324,21 @@ impl TranscriptionManager {
                         .is_some_and(|a| a.is_recording());
                     if is_recording || manager_cloned.job_active() {
                         manager_cloned.touch_activity();
+                        continue;
+                    }
+
+                    // Nothing to unload — skip reading settings when idle.
+                    if !manager_cloned.is_model_loaded() {
+                        continue;
+                    }
+
+                    let settings = get_settings(&app_handle_cloned);
+                    let timeout = settings.model_unload_timeout;
+
+                    // Skip Immediately — that variant is handled by
+                    // maybe_unload_immediately() after each transcription.
+                    // Treating it as 0s here would unload the model mid-recording.
+                    if timeout == ModelUnloadTimeout::Immediately {
                         continue;
                     }
 
@@ -345,24 +350,22 @@ impl TranscriptionManager {
 
                         if idle_ms > limit_ms {
                             // idle -> unload
-                            if manager_cloned.is_model_loaded() {
-                                let unload_start = std::time::Instant::now();
-                                info!(
-                                    "Model idle for {}s (limit: {}s), unloading",
-                                    idle_ms / 1000,
-                                    limit_seconds
-                                );
-                                match manager_cloned.unload_model() {
-                                    Ok(()) => {
-                                        let unload_duration = unload_start.elapsed();
-                                        info!(
-                                            "Model unloaded due to inactivity (took {}ms)",
-                                            unload_duration.as_millis()
-                                        );
-                                    }
-                                    Err(e) => {
-                                        error!("Failed to unload idle model: {}", e);
-                                    }
+                            let unload_start = std::time::Instant::now();
+                            info!(
+                                "Model idle for {}s (limit: {}s), unloading",
+                                idle_ms / 1000,
+                                limit_seconds
+                            );
+                            match manager_cloned.unload_model() {
+                                Ok(()) => {
+                                    let unload_duration = unload_start.elapsed();
+                                    info!(
+                                        "Model unloaded due to inactivity (took {}ms)",
+                                        unload_duration.as_millis()
+                                    );
+                                }
+                                Err(e) => {
+                                    error!("Failed to unload idle model: {}", e);
                                 }
                             }
                         }

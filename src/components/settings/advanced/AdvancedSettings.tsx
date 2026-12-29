@@ -56,7 +56,9 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
           style={{ color: "var(--guide-advanced)" }}
         >
           <CogAnimatedIcon className="h-3.5 w-3.5" />
-          System & Performance
+          {t("settings.advanced.eyebrow", {
+            defaultValue: "System & Performance",
+          })}
         </div>
         <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
           {t("sidebar.advanced")}

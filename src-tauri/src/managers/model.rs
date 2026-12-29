@@ -1780,8 +1780,10 @@ impl ModelManager {
         }
 
         cleanup.disarmed = true;
-        self.update_download_status()?;
+        // Remove from cancel_flags BEFORE refreshing status so `is_downloading`
+        // clears atomically before `model-download-complete` triggers loading.
         self.cancel_flags.lock().unwrap().remove(&model_id);
+        self.update_download_status()?;
         let _ = self.app_handle.emit("model-download-complete", &model_id);
         info!("HF model {} downloaded", model_id);
         Ok(())
@@ -1836,6 +1838,7 @@ impl ModelManager {
         let fetched = self
             .fetch_language_detector(ProgressTarget::own(LANGUAGE_DETECTOR_ID), &cancel_token)
             .await;
+        drop(_guard);
         if fetched? {
             let _ = self
                 .app_handle

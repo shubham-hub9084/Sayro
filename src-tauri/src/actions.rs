@@ -773,7 +773,20 @@ impl ShortcutAction for TranscribeAction {
             );
 
             let stop_recording_time = Instant::now();
-            if let Some(samples) = rm.stop_recording(&binding_id, cancel_generation) {
+            let rm_for_stop = Arc::clone(&rm);
+            let binding_id_for_stop = binding_id.clone();
+            let stopped_samples = match tauri::async_runtime::spawn_blocking(move || {
+                rm_for_stop.stop_recording(&binding_id_for_stop, cancel_generation)
+            })
+            .await
+            {
+                Ok(samples) => samples,
+                Err(e) => {
+                    error!("Stop recording task panicked: {}", e);
+                    None
+                }
+            };
+            if let Some(samples) = stopped_samples {
                 // Read now: by the time transcribing ends, another take may
                 // have replaced it.
                 let input_silent = rm.last_input_silent();
@@ -809,12 +822,18 @@ impl ShortcutAction for TranscribeAction {
                         crate::audio_toolkit::save_wav_file(&wav_path, &samples_for_wav)
                     });
 
-                    // Transcribe concurrently with WAV save: the live decode's
-                    // result when it has one (all audio was already fed to it),
-                    // otherwise a batch run of the samples. A cancel is surfaced
-                    // as an error, so it never starts a batch run.
+                    // Transcribe concurrently with WAV save on the blocking pool
+                    // so CPU-bound transcription never stalls Tokio async workers.
                     let transcription_time = Instant::now();
-                    let transcription_result = tm.transcribe_recording(samples);
+                    let tm_for_tx = Arc::clone(&tm);
+                    let transcription_result = match tauri::async_runtime::spawn_blocking(move || {
+                        tm_for_tx.transcribe_recording(samples)
+                    })
+                    .await
+                    {
+                        Ok(result) => result,
+                        Err(e) => Err(anyhow::anyhow!("Transcription task panicked: {}", e)),
+                    };
 
                     // Await WAV save and verify
                     let wav_saved = match wav_handle.await {

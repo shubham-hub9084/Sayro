@@ -975,22 +975,103 @@ Section Uninstall
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
   ${EndIf}
 
-  ; Delete app data if the checkbox is selected
-  ; and if not updating
-  ${If} $DeleteAppDataCheckboxState = 1
-  ${AndIf} $UpdateMode <> 1
-    ; Clear the install location $INSTDIR from registry
-    DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
-    DeleteRegKey /ifempty SHCTX "${MANUKEY}"
-
-    ; Clear the install language from registry
-    DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
-    DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
-    DeleteRegKey /ifempty HKCU "${MANUKEY}"
-
+  ; Handle app data & downloaded AI speech models at the end of uninstall
+  ; (never prompt or delete models during updates or silent/passive runs)
+  ${If} $UpdateMode <> 1
     SetShellVarContext current
-    RmDir /r "$APPDATA\${BUNDLEID}"
-    RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+
+    ; Detect existing app data and downloaded models (current + legacy folder)
+    StrCpy $R8 0 ; HasModels
+    StrCpy $R9 0 ; HasAppData
+    StrCpy $R6 "$APPDATA\${BUNDLEID}\models"
+
+    ${If} ${FileExists} "$APPDATA\${BUNDLEID}\models\*.*"
+      StrCpy $R8 1
+      StrCpy $R9 1
+      StrCpy $R6 "$APPDATA\${BUNDLEID}\models"
+    ${ElseIf} ${FileExists} "$APPDATA\com.pais.handy\models\*.*"
+      StrCpy $R8 1
+      StrCpy $R9 1
+      StrCpy $R6 "$APPDATA\com.pais.handy\models"
+    ${ElseIf} ${FileExists} "$APPDATA\${BUNDLEID}\*.*"
+    ${OrIf} ${FileExists} "$LOCALAPPDATA\${BUNDLEID}\*.*"
+    ${OrIf} ${FileExists} "$APPDATA\com.pais.handy\*.*"
+    ${OrIf} ${FileExists} "$LOCALAPPDATA\com.pais.handy\*.*"
+      StrCpy $R9 1
+    ${EndIf}
+
+    StrCpy $R7 "keep" ; safe default: preserve user data & models
+
+    ${If} $PassiveMode = 1
+    ${OrIf} ${Silent}
+      ; Non-interactive uninstalls never block and never wipe downloaded models
+      ${If} $DeleteAppDataCheckboxState = 1
+        StrCpy $R7 "keep_models_only"
+      ${EndIf}
+    ${ElseIf} $R8 = 1
+      ; Downloaded AI speech models exist — always ask at the end of uninstall
+      ${If} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON1 "Would you like to keep your downloaded AI speech models so you don't have to re-download them later?$\r$\n$\r$\nModels folder: $R6$\r$\n$\r$\n• Click YES to keep downloaded models (recommended)$\r$\n• Click NO to completely delete all models and app data" /SD IDYES IDYES`
+        ${If} $DeleteAppDataCheckboxState = 1
+          StrCpy $R7 "keep_models_only"
+        ${Else}
+          StrCpy $R7 "keep"
+        ${EndIf}
+      ${Else}
+        StrCpy $R7 "delete_all"
+      ${EndIf}
+    ${ElseIf} $R9 = 1
+      ${If} $DeleteAppDataCheckboxState = 1
+        StrCpy $R7 "delete_all"
+      ${Else}
+        ${If} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON1 "Would you like to keep your saved ${PRODUCTNAME} settings and history?$\r$\n$\r$\n• Click YES to keep your saved data (recommended)$\r$\n• Click NO to completely delete all app data" /SD IDYES IDYES`
+          StrCpy $R7 "keep"
+        ${Else}
+          StrCpy $R7 "delete_all"
+        ${EndIf}
+      ${EndIf}
+    ${ElseIf} $DeleteAppDataCheckboxState = 1
+      StrCpy $R7 "delete_all"
+    ${EndIf}
+
+    ${If} $R7 == "delete_all"
+      DetailPrint "Removing all downloaded models and application data..."
+      ; Restore install context so SHCTX points to HKLM (perMachine) or HKCU (currentUser)
+      !insertmacro SetContext
+      DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
+      DeleteRegKey /ifempty SHCTX "${MANUKEY}"
+
+      ; Clear the install language from registry
+      DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
+      DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
+      DeleteRegKey /ifempty HKCU "${MANUKEY}"
+
+      SetShellVarContext current
+      RmDir /r "$APPDATA\${BUNDLEID}"
+      RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+      RmDir /r "$APPDATA\com.pais.handy"
+      RmDir /r "$LOCALAPPDATA\com.pais.handy"
+    ${ElseIf} $R7 == "keep_models_only"
+      DetailPrint "Removing app data while keeping downloaded AI speech models..."
+      ; Restore install context so SHCTX points to HKLM (perMachine) or HKCU (currentUser)
+      !insertmacro SetContext
+      DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
+      DeleteRegKey /ifempty SHCTX "${MANUKEY}"
+
+      ; Clear the install language from registry
+      DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
+      DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
+      DeleteRegKey /ifempty HKCU "${MANUKEY}"
+
+      SetShellVarContext current
+      Push "$APPDATA\${BUNDLEID}"
+      Call un.DeleteAppDataExceptModels
+      Push "$APPDATA\com.pais.handy"
+      Call un.DeleteAppDataExceptModels
+      RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+      RmDir /r "$LOCALAPPDATA\com.pais.handy"
+    ${ElseIf} $R8 = 1
+      DetailPrint "Keeping downloaded AI speech models at: $R6"
+    ${EndIf}
   ${EndIf}
 
   !ifmacrodef NSIS_HOOK_POSTUNINSTALL
@@ -1003,6 +1084,38 @@ Section Uninstall
     SetAutoClose true
   ${EndIf}
 SectionEnd
+
+; Delete all entries inside the passed directory except the "models" subfolder.
+; Removes the parent directory only if it becomes empty.
+Function un.DeleteAppDataExceptModels
+  Exch $R0 ; directory path
+  Push $R1 ; search handle
+  Push $R2 ; entry name
+
+  ${If} $R0 == ""
+    Goto done
+  ${EndIf}
+  IfFileExists "$R0\*.*" 0 done
+
+  FindFirst $R1 $R2 "$R0\*.*"
+  ${DoWhile} $R2 != ""
+    ${If} $R2 != "."
+    ${AndIf} $R2 != ".."
+    ${AndIf} $R2 != "models"
+      Delete "$R0\$R2"
+      RmDir /r "$R0\$R2"
+    ${EndIf}
+    FindNext $R1 $R2
+  ${Loop}
+  FindClose $R1
+
+  RmDir "$R0"
+
+  done:
+  Pop $R2
+  Pop $R1
+  Pop $R0
+FunctionEnd
 
 Function RestorePreviousInstallLocation
   ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""

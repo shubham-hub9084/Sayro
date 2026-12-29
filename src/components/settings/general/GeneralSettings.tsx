@@ -36,7 +36,9 @@ export const GeneralSettings: React.FC = () => {
           style={{ color: "var(--guide-general)" }}
         >
           <SlidersAnimatedIcon className="h-3.5 w-3.5" />
-          Shortcuts & Audio
+          {t("settings.general.eyebrow", {
+            defaultValue: "Shortcuts & Audio",
+          })}
         </div>
         <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
           {t("sidebar.general")}

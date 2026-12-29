@@ -7,7 +7,7 @@ Need help installing, configuring, or troubleshooting **Sayro** on Windows? Use 
 1. **Check Your Sayro Version & Paths**
    Open **Settings → About** to view:
    - Installed version (`1.0.x`)
-   - App Data / Models directory (`%APPDATA%\com.pais.handy` or `<exe_dir>\Data` in Portable mode)
+   - App Data / Models directory (`%APPDATA%\com.sayro.app` or `<exe_dir>\Data` in Portable mode)
    - Logs directory (click **Open** to inspect recent log entries)
 
 2. **Built-in Interactive Product Tour**

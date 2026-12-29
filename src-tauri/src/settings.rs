@@ -3,10 +3,22 @@ use log::{debug, warn};
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use specta::Type;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
+use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock, RwLock};
 use tauri::AppHandle;
 use tauri_plugin_store::StoreExt;
+
+fn settings_cache() -> &'static RwLock<Option<(PathBuf, AppSettings)>> {
+    static CACHE: OnceLock<RwLock<Option<(PathBuf, AppSettings)>>> = OnceLock::new();
+    CACHE.get_or_init(|| RwLock::new(None))
+}
+
+fn corrupt_backup_checked() -> &'static Mutex<HashSet<PathBuf>> {
+    static CHECKED: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
+    CHECKED.get_or_init(|| Mutex::new(HashSet::new()))
+}
 
 pub const APPLE_INTELLIGENCE_PROVIDER_ID: &str = "apple_intelligence";
 pub const APPLE_INTELLIGENCE_DEFAULT_MODEL_ID: &str = "Apple Intelligence";
@@ -1169,6 +1181,11 @@ fn backup_corrupt_store_if_needed(app: &AppHandle, store_rel: &std::path::Path) 
     if !resolved.is_file() {
         return;
     }
+    if let Ok(mut checked) = corrupt_backup_checked().lock() {
+        if !checked.insert(resolved.clone()) {
+            return;
+        }
+    }
     let Ok(bytes) = std::fs::read(&resolved) else {
         return;
     };
@@ -1195,9 +1212,20 @@ fn backup_corrupt_store_if_needed(app: &AppHandle, store_rel: &std::path::Path) 
 
 pub fn get_settings(app: &AppHandle) -> AppSettings {
     let store_path = crate::portable::store_path(SETTINGS_STORE_PATH);
+
+    // Fast path: return the in-memory snapshot instead of re-reading and
+    // deserializing settings_store.json on every hotkey/watcher/pipeline call.
+    if let Ok(guard) = settings_cache().read() {
+        if let Some((cached_path, cached_settings)) = guard.as_ref() {
+            if cached_path == &store_path {
+                return cached_settings.clone();
+            }
+        }
+    }
+
     backup_corrupt_store_if_needed(app, &store_path);
     let store = app
-        .store(store_path)
+        .store(&store_path)
         .expect("Failed to initialize store");
 
     // Settings reads also persist one-time migrations. Migration helpers are
@@ -1238,6 +1266,10 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
 
     if ensure_post_process_defaults(&mut settings) {
         store.set("settings", serde_json::to_value(&settings).unwrap());
+    }
+
+    if let Ok(mut guard) = settings_cache().write() {
+        *guard = Some((store_path, settings.clone()));
     }
 
     settings
@@ -1553,11 +1585,16 @@ pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
 }
 
 pub fn write_settings(app: &AppHandle, settings: AppSettings) {
+    let store_path = crate::portable::store_path(SETTINGS_STORE_PATH);
     let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
+        .store(&store_path)
         .expect("Failed to initialize store");
 
     store.set("settings", serde_json::to_value(&settings).unwrap());
+
+    if let Ok(mut guard) = settings_cache().write() {
+        *guard = Some((store_path, settings));
+    }
 }
 
 pub fn get_bindings(app: &AppHandle) -> HashMap<String, ShortcutBinding> {

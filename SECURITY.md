@@ -5,7 +5,7 @@
 Sayro is designed with a local-first architecture for Windows:
 
 - **Local Speech Recognition:** All supported speech recognition models (Parakeet, Whisper, Canary, Nemotron, Cohere) and Voice Activity Detection (Silero VAD) execute **locally on your Windows PC**. Raw microphone audio is not sent to Sayro servers or any third-party cloud service during transcription.
-- **Local Storage:** Recordings (`sayro-*.wav`), transcript history (`history.db`), downloaded speech models, and application preferences are stored locally in `%APPDATA%\com.pais.handy` (or `<executable_folder>\Data` when running in portable mode).
+- **Local Storage:** Recordings (`sayro-*.wav`), transcript history (`history.db`), downloaded speech models, and application preferences are stored locally in `%APPDATA%\com.sayro.app` (or `<executable_folder>\Data` when running in portable mode). Existing legacy `com.pais.handy` data migrates automatically on first launch.
 - **API Keys:** If you enable optional **AI Post Processing** with an external LLM provider (such as Groq, OpenAI, Anthropic, OpenRouter, Cerebras, or a custom endpoint), your API key is entered by you locally and stored in your local settings file—never hardcoded or committed in source builds, and omitted from application logs.
 - **External Network Connections:** Network requests occur only when:
   1. You explicitly start a model download (from Hugging Face / configured model mirrors).

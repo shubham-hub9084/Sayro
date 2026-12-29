@@ -192,6 +192,146 @@ fn should_force_show_permissions_window(app: &AppHandle) -> bool {
     false
 }
 
+/// Move missing files/folders from the legacy `%APPDATA%\com.pais.handy` dir
+/// into the new `%APPDATA%\com.sayro.app` dir without ever overwriting newer data.
+fn copy_or_move_file(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    if let Some(parent) = dst.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    match std::fs::rename(src, dst) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            // Copy to a sibling temp file first so an interrupted cross-volume
+            // copy never leaves a truncated model/database file at `dst`.
+            let tmp = dst.with_file_name(format!(
+                "{}.migrating",
+                dst.file_name().unwrap_or_default().to_string_lossy()
+            ));
+            if let Err(e) = std::fs::copy(src, &tmp) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e);
+            }
+            if let Err(e) = std::fs::rename(&tmp, dst) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e);
+            }
+            let _ = std::fs::remove_file(src);
+            Ok(())
+        }
+    }
+}
+
+fn migrate_dir_missing(src: &std::path::Path, dst: &std::path::Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(src) else {
+        return 0;
+    };
+    let mut moved = 0;
+    for entry in entries.flatten() {
+        let from = entry.path();
+        let to = dst.join(entry.file_name());
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_dir() {
+            moved += migrate_dir_missing(&from, &to);
+        } else if file_type.is_file() && !to.exists() {
+            if let Err(e) = copy_or_move_file(&from, &to) {
+                log::warn!(
+                    "Legacy migration skipped '{}' -> '{}': {}",
+                    from.display(),
+                    to.display(),
+                    e
+                );
+            } else {
+                moved += 1;
+            }
+        }
+    }
+    moved
+}
+
+fn migrate_legacy_app_data(app: &AppHandle) {
+    if portable::is_portable() {
+        return;
+    }
+    let Ok(new_dir) = app.path().app_data_dir() else {
+        return;
+    };
+    let Some(parent) = new_dir.parent() else {
+        return;
+    };
+    let old_dir = parent.join("com.pais.handy");
+    if old_dir == new_dir || !old_dir.is_dir() {
+        return;
+    }
+    if let Err(e) = std::fs::create_dir_all(&new_dir) {
+        log::warn!("Could not create Sayro app data directory: {}", e);
+        return;
+    }
+    let mut moved = 0;
+    for file in [
+        "settings_store.json",
+        "history.db",
+        "history.db-wal",
+        "history.db-shm",
+    ] {
+        let from = old_dir.join(file);
+        let to = new_dir.join(file);
+        if from.is_file() && !to.exists() {
+            if let Err(e) = copy_or_move_file(&from, &to) {
+                log::warn!("Legacy migration failed for {}: {}", file, e);
+            } else {
+                moved += 1;
+            }
+        }
+    }
+    for subdir in ["models", "recordings"] {
+        let from = old_dir.join(subdir);
+        let to = new_dir.join(subdir);
+        if from.is_dir() {
+            moved += migrate_dir_missing(&from, &to);
+        }
+    }
+    if moved > 0 {
+        log::info!(
+            "Migrated {} item(s) from legacy '{}' to '{}'",
+            moved,
+            old_dir.display(),
+            new_dir.display()
+        );
+    }
+}
+
+#[cfg(test)]
+mod legacy_migration_tests {
+    use super::*;
+
+    #[test]
+    fn migrate_dir_missing_preserves_existing_and_moves_missing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let old_dir = dir.path().join("old");
+        let new_dir = dir.path().join("new");
+        std::fs::create_dir_all(old_dir.join("models")).unwrap();
+        std::fs::create_dir_all(new_dir.join("models")).unwrap();
+
+        std::fs::write(old_dir.join("models").join("keep.gguf"), b"OLD").unwrap();
+        std::fs::write(new_dir.join("models").join("keep.gguf"), b"NEW").unwrap();
+        std::fs::write(old_dir.join("models").join("missing.gguf"), b"MIGRATED").unwrap();
+
+        let moved = migrate_dir_missing(&old_dir, &new_dir);
+        assert_eq!(moved, 1);
+        assert_eq!(
+            std::fs::read(new_dir.join("models").join("keep.gguf")).unwrap(),
+            b"NEW"
+        );
+        assert_eq!(
+            std::fs::read(new_dir.join("models").join("missing.gguf")).unwrap(),
+            b"MIGRATED"
+        );
+        assert!(!old_dir.join("models").join("missing.gguf").exists());
+    }
+}
+
 fn initialize_core_logic(app_handle: &AppHandle) {
     // Note: Enigo (keyboard/mouse simulation) is NOT initialized here.
     // The frontend is responsible for calling the `initialize_enigo` command
@@ -245,17 +385,22 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let initial_icon_path = tray::get_icon_path(initial_theme, tray::TrayIconState::Idle, false);
 
     let mut tray_builder = TrayIconBuilder::with_id("sayro")
-        .icon(
-            Image::from_path(
-                app_handle
-                    .path()
-                    .resolve(initial_icon_path, tauri::path::BaseDirectory::Resource)
-                    .unwrap(),
-            )
-            .unwrap(),
-        )
         .tooltip(tray::tray_tooltip())
         .icon_as_template(true);
+
+    match app_handle
+        .path()
+        .resolve(initial_icon_path, tauri::path::BaseDirectory::Resource)
+        .map_err(|e| format!("resolve icon '{initial_icon_path}': {e}"))
+        .and_then(|path| Image::from_path(path).map_err(|e| format!("load icon image: {e}")))
+    {
+        Ok(icon) => {
+            tray_builder = tray_builder.icon(icon);
+        }
+        Err(e) => {
+            log::error!("Failed to load initial tray icon: {}", e);
+        }
+    }
 
     // Windows notification-area convention: left click opens the app, right click
     // shows the menu. Elsewhere (macOS menu bar, Linux) the menu stays on left click.
@@ -286,7 +431,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         tray_builder = tray_builder.show_menu_on_left_click(true);
     }
 
-    let tray = tray_builder
+    let tray_builder = tray_builder
         .on_menu_event(|app, event| match event.id.as_ref() {
             "settings" => {
                 show_main_window(app);
@@ -361,16 +506,23 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 tray::rebuild_tray_menu(app);
             }
             _ => {}
-        })
-        .build(app_handle)
-        .unwrap();
-    app_handle.manage(tray);
+        });
 
-    // Initialize tray menu with idle state
-    tray::update_tray_menu(app_handle);
-
-    if !tray::tray_enabled_for(app_handle) {
-        tray::set_tray_visibility(app_handle, false);
+    match tray_builder.build(app_handle) {
+        Ok(tray) => {
+            app_handle.manage(tray);
+            // Initialize tray menu with idle state
+            tray::update_tray_menu(app_handle);
+            if !tray::tray_enabled_for(app_handle) {
+                tray::set_tray_visibility(app_handle, false);
+            }
+        }
+        Err(e) => {
+            log::error!(
+                "Failed to create system tray icon; continuing without tray: {}",
+                e
+            );
+        }
     }
 
     // Refresh tray menu when model state changes
@@ -976,6 +1128,11 @@ pub fn run(cli_args: CliArgs) {
                 utils::gamescope_wsi_disabled_by_handy(),
             );
             system_languages::log_system_languages();
+
+            // Seamlessly migrate legacy `%APPDATA%\com.pais.handy` user data
+            // (settings, history, recordings, downloaded models) into
+            // `%APPDATA%\com.sayro.app` before any manager reads from disk.
+            migrate_legacy_app_data(app.handle());
 
             specta_builder.mount_events(app);
 

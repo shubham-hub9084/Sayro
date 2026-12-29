@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 use tauri::AppHandle;
 use tauri_specta::Event;
 
@@ -86,7 +88,24 @@ pub struct HistoryEntry {
 pub struct HistoryManager {
     app_handle: AppHandle,
     recordings_dir: PathBuf,
-    db_path: PathBuf,
+    db: Arc<Mutex<Connection>>,
+}
+
+fn lock_db(db: &Mutex<Connection>) -> MutexGuard<'_, Connection> {
+    db.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn configure_connection(conn: &Connection) -> Result<()> {
+    conn.busy_timeout(Duration::from_secs(5))?;
+    // WAL allows readers and writers to proceed without blocking each other;
+    // NORMAL sync is durable across app crashes with far fewer fsyncs.
+    if let Err(e) = conn.pragma_update(None, "journal_mode", "WAL") {
+        warn!("Failed to enable SQLite WAL mode: {}", e);
+    }
+    if let Err(e) = conn.pragma_update(None, "synchronous", "NORMAL") {
+        warn!("Failed to set SQLite synchronous=NORMAL: {}", e);
+    }
+    Ok(())
 }
 
 /// A transcription's language as its two columns.
@@ -110,26 +129,24 @@ impl HistoryManager {
             debug!("Created recordings directory: {:?}", recordings_dir);
         }
 
-        let manager = Self {
+        let conn = Self::open_and_init_database(&db_path)?;
+
+        Ok(Self {
             app_handle: app_handle.clone(),
             recordings_dir,
-            db_path,
-        };
-
-        // Initialize database and run migrations synchronously
-        manager.init_database()?;
-
-        Ok(manager)
+            db: Arc::new(Mutex::new(conn)),
+        })
     }
 
-    fn init_database(&self) -> Result<()> {
-        info!("Initializing database at {:?}", self.db_path);
+    fn open_and_init_database(db_path: &std::path::Path) -> Result<Connection> {
+        info!("Initializing database at {:?}", db_path);
 
-        let mut conn = Connection::open(&self.db_path)?;
+        let mut conn = Connection::open(db_path)?;
+        configure_connection(&conn)?;
 
         // Handle migration from tauri-plugin-sql to rusqlite_migration
         // tauri-plugin-sql used _sqlx_migrations table, rusqlite_migration uses user_version pragma
-        self.migrate_from_tauri_plugin_sql(&conn)?;
+        Self::migrate_from_tauri_plugin_sql(&conn)?;
 
         // Validate migrations in debug builds
         #[cfg(debug_assertions)]
@@ -156,7 +173,7 @@ impl HistoryManager {
             debug!("Database already at latest version {}", version_after);
         }
 
-        Ok(())
+        Ok(conn)
     }
 
     /// Bring the schema up to date. A newer Sayro's database opens as is:
@@ -198,7 +215,7 @@ impl HistoryManager {
     /// tauri-plugin-sql used a _sqlx_migrations table, while rusqlite_migration uses
     /// SQLite's user_version pragma. This function checks if the old system was in use
     /// and sets the user_version accordingly so migrations don't re-run.
-    fn migrate_from_tauri_plugin_sql(&self, conn: &Connection) -> Result<()> {
+    fn migrate_from_tauri_plugin_sql(conn: &Connection) -> Result<()> {
         // Check if the old _sqlx_migrations table exists
         let has_sqlx_migrations: bool = conn
             .query_row(
@@ -251,8 +268,8 @@ impl HistoryManager {
         Ok(())
     }
 
-    fn get_connection(&self) -> Result<Connection> {
-        Ok(Connection::open(&self.db_path)?)
+    fn get_connection(&self) -> MutexGuard<'_, Connection> {
+        lock_db(&self.db)
     }
 
     fn map_history_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
@@ -335,7 +352,7 @@ impl HistoryManager {
     fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
         entry.title = self.format_timestamp_title(entry.timestamp);
 
-        let conn = self.get_connection()?;
+        let conn = self.get_connection();
         conn.execute(
             "INSERT INTO transcription_history (
                 file_name,
@@ -390,34 +407,36 @@ impl HistoryManager {
         language: Option<LanguageDecision>,
     ) -> Result<HistoryEntry> {
         let (language, language_source) = split_language(language);
-        let conn = self.get_connection()?;
-        let updated = conn.execute(
-            "UPDATE transcription_history
-             SET transcription_text = ?1,
-                 post_processed_text = ?2,
-                 post_process_prompt = ?3,
-                 language = ?4,
-                 language_source = ?5
-             WHERE id = ?6",
-            params![
-                transcription_text,
-                post_processed_text,
-                post_process_prompt,
-                language,
-                language_source.map(LanguageSource::as_str),
-                id
-            ],
-        )?;
+        let entry = {
+            let conn = self.get_connection();
+            let updated = conn.execute(
+                "UPDATE transcription_history
+                 SET transcription_text = ?1,
+                     post_processed_text = ?2,
+                     post_process_prompt = ?3,
+                     language = ?4,
+                     language_source = ?5
+                 WHERE id = ?6",
+                params![
+                    transcription_text,
+                    post_processed_text,
+                    post_process_prompt,
+                    language,
+                    language_source.map(LanguageSource::as_str),
+                    id
+                ],
+            )?;
 
-        if updated == 0 {
-            return Err(anyhow!("History entry {} not found", id));
-        }
+            if updated == 0 {
+                return Err(anyhow!("History entry {} not found", id));
+            }
 
-        let entry = conn.query_row(
-            &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
-            params![id],
-            Self::map_history_entry,
-        )?;
+            conn.query_row(
+                &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
+                params![id],
+                Self::map_history_entry,
+            )?
+        };
 
         debug!("Updated transcription for history entry {}", id);
 
@@ -457,17 +476,22 @@ impl HistoryManager {
             return Ok(0);
         }
 
-        let conn = self.get_connection()?;
+        {
+            let mut conn = self.get_connection();
+            let tx = conn.transaction()?;
+            {
+                let mut stmt =
+                    tx.prepare_cached("DELETE FROM transcription_history WHERE id = ?1")?;
+                for (id, _) in entries {
+                    stmt.execute(params![id])?;
+                }
+            }
+            tx.commit()?;
+        }
+
         let mut deleted_count = 0;
-
-        for (id, file_name) in entries {
-            // Delete database entry
-            conn.execute(
-                "DELETE FROM transcription_history WHERE id = ?1",
-                params![id],
-            )?;
-
-            // Delete WAV file
+        for (_, file_name) in entries {
+            // Delete WAV file outside the database lock
             let file_path = self.recordings_dir.join(file_name);
             if file_path.exists() {
                 if let Err(e) = fs::remove_file(&file_path) {
@@ -483,22 +507,21 @@ impl HistoryManager {
     }
 
     fn cleanup_by_count(&self, limit: usize) -> Result<()> {
-        let conn = self.get_connection()?;
+        let entries: Vec<(i64, String)> = {
+            let conn = self.get_connection();
 
-        // Unsaved dictations, newest first. Transcribed files are only ever
-        // deleted explicitly, and don't count toward the limit.
-        let mut stmt = conn.prepare(
-            "SELECT id, file_name FROM transcription_history WHERE saved = 0 AND source_name IS NULL ORDER BY timestamp DESC"
-        )?;
+            // Unsaved dictations, newest first. Transcribed files are only ever
+            // deleted explicitly, and don't count toward the limit.
+            let mut stmt = conn.prepare(
+                "SELECT id, file_name FROM transcription_history WHERE saved = 0 AND source_name IS NULL ORDER BY timestamp DESC"
+            )?;
 
-        let rows = stmt.query_map([], |row| {
-            Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
-        })?;
+            let rows = stmt.query_map([], |row| {
+                Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
+            })?;
 
-        let mut entries: Vec<(i64, String)> = Vec::new();
-        for row in rows {
-            entries.push(row?);
-        }
+            rows.collect::<std::result::Result<Vec<_>, _>>()?
+        };
 
         if entries.len() > limit {
             let entries_to_delete = &entries[limit..];
@@ -516,8 +539,6 @@ impl HistoryManager {
         &self,
         retention_period: crate::settings::RecordingRetentionPeriod,
     ) -> Result<()> {
-        let conn = self.get_connection()?;
-
         // Calculate cutoff timestamp (current time minus retention period)
         let now = Utc::now().timestamp();
         let cutoff_timestamp = match retention_period {
@@ -527,20 +548,21 @@ impl HistoryManager {
             _ => unreachable!("Should not reach here"),
         };
 
-        // Unsaved dictations older than the cutoff; transcribed files are only
-        // ever deleted explicitly.
-        let mut stmt = conn.prepare(
-            "SELECT id, file_name FROM transcription_history WHERE saved = 0 AND source_name IS NULL AND timestamp < ?1",
-        )?;
+        let entries_to_delete: Vec<(i64, String)> = {
+            let conn = self.get_connection();
 
-        let rows = stmt.query_map(params![cutoff_timestamp], |row| {
-            Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
-        })?;
+            // Unsaved dictations older than the cutoff; transcribed files are only
+            // ever deleted explicitly.
+            let mut stmt = conn.prepare(
+                "SELECT id, file_name FROM transcription_history WHERE saved = 0 AND source_name IS NULL AND timestamp < ?1",
+            )?;
 
-        let mut entries_to_delete: Vec<(i64, String)> = Vec::new();
-        for row in rows {
-            entries_to_delete.push(row?);
-        }
+            let rows = stmt.query_map(params![cutoff_timestamp], |row| {
+                Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
+            })?;
+
+            rows.collect::<std::result::Result<Vec<_>, _>>()?
+        };
 
         let deleted_count = self.delete_entries_and_files(&entries_to_delete)?;
 
@@ -559,56 +581,62 @@ impl HistoryManager {
         cursor: Option<i64>,
         limit: Option<usize>,
     ) -> Result<PaginatedHistory> {
-        let conn = self.get_connection()?;
+        let db = Arc::clone(&self.db);
         let limit = limit.map(|l| l.min(100));
 
-        let mut entries: Vec<HistoryEntry> = match (cursor, limit) {
-            (Some(cursor_id), Some(lim)) => {
-                let fetch_count = (lim + 1) as i64;
-                let mut stmt = conn.prepare(&format!(
-                    "SELECT {ENTRY_COLUMNS}
-                     FROM transcription_history
-                     WHERE id < ?1
-                     ORDER BY id DESC
-                     LIMIT ?2"
-                ))?;
-                let result = stmt
-                    .query_map(params![cursor_id, fetch_count], Self::map_history_entry)?
-                    .collect::<std::result::Result<Vec<_>, _>>()?;
-                result
-            }
-            (None, Some(lim)) => {
-                let fetch_count = (lim + 1) as i64;
-                let mut stmt = conn.prepare(&format!(
-                    "SELECT {ENTRY_COLUMNS}
-                     FROM transcription_history
-                     ORDER BY id DESC
-                     LIMIT ?1"
-                ))?;
-                let result = stmt
-                    .query_map(params![fetch_count], Self::map_history_entry)?
-                    .collect::<std::result::Result<Vec<_>, _>>()?;
-                result
-            }
-            (_, None) => {
-                let mut stmt = conn.prepare(&format!(
-                    "SELECT {ENTRY_COLUMNS}
-                     FROM transcription_history
-                     ORDER BY id DESC"
-                ))?;
-                let result = stmt
-                    .query_map([], Self::map_history_entry)?
-                    .collect::<std::result::Result<Vec<_>, _>>()?;
-                result
-            }
-        };
+        tauri::async_runtime::spawn_blocking(move || {
+            let conn = lock_db(&db);
 
-        let has_more = limit.is_some_and(|lim| entries.len() > lim);
-        if has_more {
-            entries.pop();
-        }
+            let mut entries: Vec<HistoryEntry> = match (cursor, limit) {
+                (Some(cursor_id), Some(lim)) => {
+                    let fetch_count = (lim + 1) as i64;
+                    let mut stmt = conn.prepare(&format!(
+                        "SELECT {ENTRY_COLUMNS}
+                         FROM transcription_history
+                         WHERE id < ?1
+                         ORDER BY id DESC
+                         LIMIT ?2"
+                    ))?;
+                    let result = stmt
+                        .query_map(params![cursor_id, fetch_count], Self::map_history_entry)?
+                        .collect::<std::result::Result<Vec<_>, _>>()?;
+                    result
+                }
+                (None, Some(lim)) => {
+                    let fetch_count = (lim + 1) as i64;
+                    let mut stmt = conn.prepare(&format!(
+                        "SELECT {ENTRY_COLUMNS}
+                         FROM transcription_history
+                         ORDER BY id DESC
+                         LIMIT ?1"
+                    ))?;
+                    let result = stmt
+                        .query_map(params![fetch_count], Self::map_history_entry)?
+                        .collect::<std::result::Result<Vec<_>, _>>()?;
+                    result
+                }
+                (_, None) => {
+                    let mut stmt = conn.prepare(&format!(
+                        "SELECT {ENTRY_COLUMNS}
+                         FROM transcription_history
+                         ORDER BY id DESC"
+                    ))?;
+                    let result = stmt
+                        .query_map([], Self::map_history_entry)?
+                        .collect::<std::result::Result<Vec<_>, _>>()?;
+                    result
+                }
+            };
 
-        Ok(PaginatedHistory { entries, has_more })
+            let has_more = limit.is_some_and(|lim| entries.len() > lim);
+            if has_more {
+                entries.pop();
+            }
+
+            Ok(PaginatedHistory { entries, has_more })
+        })
+        .await
+        .map_err(|e| anyhow!("History query task panicked: {}", e))?
     }
 
     #[cfg(test)]
@@ -627,7 +655,7 @@ impl HistoryManager {
     /// Get the latest dictation with non-empty transcription text. Files are
     /// left out: a long file's transcript is never the "last transcript".
     pub fn get_latest_completed_entry(&self) -> Result<Option<HistoryEntry>> {
-        let conn = self.get_connection()?;
+        let conn = self.get_connection();
         Self::get_latest_completed_entry_with_conn(&conn)
     }
 
@@ -645,21 +673,28 @@ impl HistoryManager {
     }
 
     pub async fn toggle_saved_status(&self, id: i64) -> Result<()> {
-        let conn = self.get_connection()?;
+        let db = Arc::clone(&self.db);
+        let new_saved = tauri::async_runtime::spawn_blocking(move || -> Result<bool> {
+            let conn = lock_db(&db);
 
-        // Get current saved status
-        let current_saved: bool = conn.query_row(
-            "SELECT saved FROM transcription_history WHERE id = ?1",
-            params![id],
-            |row| row.get("saved"),
-        )?;
+            // Get current saved status
+            let current_saved: bool = conn.query_row(
+                "SELECT saved FROM transcription_history WHERE id = ?1",
+                params![id],
+                |row| row.get("saved"),
+            )?;
 
-        let new_saved = !current_saved;
+            let new_saved = !current_saved;
 
-        conn.execute(
-            "UPDATE transcription_history SET saved = ?1 WHERE id = ?2",
-            params![new_saved, id],
-        )?;
+            conn.execute(
+                "UPDATE transcription_history SET saved = ?1 WHERE id = ?2",
+                params![new_saved, id],
+            )?;
+
+            Ok(new_saved)
+        })
+        .await
+        .map_err(|e| anyhow!("History toggle task panicked: {}", e))??;
 
         debug!("Toggled saved status for entry {}: {}", id, new_saved);
 
@@ -685,40 +720,62 @@ impl HistoryManager {
     }
 
     pub async fn get_entry_by_id(&self, id: i64) -> Result<Option<HistoryEntry>> {
-        let conn = self.get_connection()?;
-        let mut stmt = conn.prepare(&format!(
-            "SELECT {ENTRY_COLUMNS}
-             FROM transcription_history
-             WHERE id = ?1"
-        ))?;
+        let db = Arc::clone(&self.db);
+        tauri::async_runtime::spawn_blocking(move || {
+            let conn = lock_db(&db);
+            let mut stmt = conn.prepare(&format!(
+                "SELECT {ENTRY_COLUMNS}
+                 FROM transcription_history
+                 WHERE id = ?1"
+            ))?;
 
-        let entry = stmt.query_row([id], Self::map_history_entry).optional()?;
+            let entry = stmt.query_row([id], Self::map_history_entry).optional()?;
 
-        Ok(entry)
+            Ok(entry)
+        })
+        .await
+        .map_err(|e| anyhow!("History lookup task panicked: {}", e))?
     }
 
     pub async fn delete_entry(&self, id: i64) -> Result<()> {
-        let conn = self.get_connection()?;
+        let db = Arc::clone(&self.db);
+        let recordings_dir = self.recordings_dir.clone();
 
-        // Get the entry to find the file name
-        if let Some(entry) = self.get_entry_by_id(id).await? {
+        tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+            let file_name: Option<String> = {
+                let conn = lock_db(&db);
+                conn.query_row(
+                    "SELECT file_name FROM transcription_history WHERE id = ?1",
+                    params![id],
+                    |row| row.get(0),
+                )
+                .optional()?
+            };
+
             // Delete the audio file first (only if it resolves strictly inside recordings_dir)
-            if Self::is_safe_file_name(&entry.file_name) {
-                let file_path = self.get_audio_file_path(&entry.file_name);
-                if file_path.exists() {
-                    if let Err(e) = fs::remove_file(&file_path) {
-                        error!("Failed to delete audio file {}: {}", entry.file_name, e);
-                        // Continue with database deletion even if file deletion fails
+            if let Some(file_name) = file_name {
+                if Self::is_safe_file_name(&file_name) {
+                    let file_path = recordings_dir.join(&file_name);
+                    if file_path.exists() {
+                        if let Err(e) = fs::remove_file(&file_path) {
+                            error!("Failed to delete audio file {}: {}", file_name, e);
+                            // Continue with database deletion even if file deletion fails
+                        }
                     }
                 }
             }
-        }
 
-        // Delete from database
-        conn.execute(
-            "DELETE FROM transcription_history WHERE id = ?1",
-            params![id],
-        )?;
+            // Delete from database using the same pooled connection
+            let conn = lock_db(&db);
+            conn.execute(
+                "DELETE FROM transcription_history WHERE id = ?1",
+                params![id],
+            )?;
+
+            Ok(())
+        })
+        .await
+        .map_err(|e| anyhow!("History delete task panicked: {}", e))??;
 
         debug!("Deleted history entry with id: {}", id);
 

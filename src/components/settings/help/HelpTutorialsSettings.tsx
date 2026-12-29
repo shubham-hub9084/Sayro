@@ -117,13 +117,13 @@ export const HelpTutorialsSettings: React.FC = () => {
     settings?.bindings?.transcribe?.current_binding || "ctrl+space";
   const cancelBinding =
     settings?.bindings?.cancel?.current_binding || "escape";
-  const activationMode = settings?.shortcut_activation ?? "auto";
+  const activationMode = settings?.shortcut_activation ?? "hold_or_toggle";
   const modePill =
     activationMode === "push_to_talk"
-      ? "Hold"
+      ? t("tour.help.modeHold", { defaultValue: "Hold" })
       : activationMode === "toggle"
-        ? "Tap"
-        : "Hold / Tap";
+        ? t("tour.help.modeTap", { defaultValue: "Tap" })
+        : t("tour.help.modeHoldOrTap", { defaultValue: "Hold / Tap" });
 
   const primaryCtaLabel =
     status === "active" && exploredCount > 0 && exploredCount < totalSteps
@@ -142,7 +142,7 @@ export const HelpTutorialsSettings: React.FC = () => {
         <div className="space-y-0.5">
           <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-logo-primary">
             <Sparkles className="h-3 w-3" />
-            Interactive Guides
+            {t("tour.help.eyebrow", { defaultValue: "Interactive Guides" })}
           </div>
           <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
             {t("sidebar.tutorials", { defaultValue: "Help & Tutorials" })}
@@ -212,7 +212,10 @@ export const HelpTutorialsSettings: React.FC = () => {
                 </span>
               </div>
               <div className="text-[11.5px] font-medium text-ink-3 tabular-nums">
-                {progressPct}% · 4 guides · ~3 min
+                {t("tour.help.progressSummary", {
+                  progress: progressPct,
+                  defaultValue: "{{progress}}% · 4 guides · ~3 min",
+                })}
               </div>
             </div>
           </div>
@@ -287,7 +290,10 @@ export const HelpTutorialsSettings: React.FC = () => {
                       {sec.label}
                     </div>
                     <div className="text-[10.5px] text-ink-3 tabular-nums">
-                      {stepCount} steps
+                      {t("tour.help.stepCount", {
+                        count: stepCount,
+                        defaultValue: "{{count}} steps",
+                      })}
                     </div>
                   </div>
                 </div>
@@ -300,7 +306,8 @@ export const HelpTutorialsSettings: React.FC = () => {
                       color: "var(--guide-post)",
                     }}
                   >
-                    <CheckCircle2 className="h-3 w-3" /> Done
+                    <CheckCircle2 className="h-3 w-3" />{" "}
+                    {t("tour.help.doneBadge", { defaultValue: "Done" })}
                   </span>
                 ) : (
                   <ArrowRight
@@ -327,12 +334,16 @@ export const HelpTutorialsSettings: React.FC = () => {
         }
       >
         <div className="flex items-center gap-2">
-          <span className="text-ink-3 font-medium">Dictate</span>
+          <span className="text-ink-3 font-medium">
+            {t("tour.help.dictateLabel", { defaultValue: "Dictate" })}
+          </span>
           <TactileKeycaps binding={transcribeBinding} osType={osType} />
         </div>
         <span aria-hidden="true" className="hidden sm:block h-4 w-px bg-line" />
         <div className="flex items-center gap-2">
-          <span className="text-ink-3 font-medium">Cancel</span>
+          <span className="text-ink-3 font-medium">
+            {t("tour.help.cancelLabel", { defaultValue: "Cancel" })}
+          </span>
           <TactileKeycaps binding={cancelBinding} osType={osType} />
         </div>
         <span aria-hidden="true" className="hidden sm:block h-4 w-px bg-line" />
