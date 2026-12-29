@@ -412,18 +412,22 @@ export const HistorySettings: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[26px] font-semibold leading-[32px] tracking-[-0.4px] text-text">
+    <div className="max-w-3xl w-full mx-auto space-y-4 pb-2">
+      <div
+        className="help-enter flex items-end justify-between gap-4"
+        style={{ "--stagger": 0 } as React.CSSProperties}
+      >
+        <div className="flex flex-col gap-0.5">
+          <div
+            className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]"
+            style={{ color: "var(--guide-advanced)" }}
+          >
+            <HistoryIcon className="h-3 w-3" />
+            Local Transcripts
+          </div>
+          <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
             {t("settings.history.title")}
           </h1>
-          <p className="text-[12px] leading-[17px] text-ink-2">
-            {t("settings.history.subtitle", {
-              defaultValue:
-                "Recent local dictations and imported audio transcripts.",
-            })}
-          </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <HeaderButton
@@ -439,9 +443,12 @@ export const HistorySettings: React.FC = () => {
         </div>
       </div>
 
-      <div className="relative">
+      <div
+        className="help-enter relative"
+        style={{ "--stagger": 1 } as React.CSSProperties}
+      >
         <Search
-          className="w-4 h-4 text-ink-3 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          className="w-4 h-4 text-ink-3 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"
         />
         <input
@@ -454,17 +461,22 @@ export const HistorySettings: React.FC = () => {
           aria-label={t("settings.history.searchPlaceholder", {
             defaultValue: "Search transcripts...",
           })}
-          className="w-full ps-9 pe-3 py-2 rounded-[10px] bg-surface border border-line text-[13px] text-text placeholder:text-ink-3 focus:border-logo-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary transition-colors duration-150"
+          className="studio-group-card w-full ps-10 pe-3.5 py-2.5 rounded-2xl border border-line text-[13px] text-text placeholder:text-ink-3 focus:border-logo-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/30 transition-all duration-150"
         />
       </div>
 
-      {loading || (filteredEntries.length === 0 && reads.length === 0) ? (
-        <div className="bg-surface border border-line rounded-[12px] overflow-visible">
-          {content}
-        </div>
-      ) : (
-        content
-      )}
+      <div
+        className="help-enter"
+        style={{ "--stagger": 2 } as React.CSSProperties}
+      >
+        {loading || (filteredEntries.length === 0 && reads.length === 0) ? (
+          <div className="studio-group-card border border-line rounded-2xl overflow-visible">
+            {content}
+          </div>
+        ) : (
+          content
+        )}
+      </div>
     </div>
   );
 };

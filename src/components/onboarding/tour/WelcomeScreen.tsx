@@ -1,7 +1,17 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Clock, Compass, Cpu, SlidersHorizontal, Sparkles, Wand2 } from "lucide-react";
+import {
+  ArrowRight,
+  Compass,
+  Cpu,
+  RotateCcw,
+  ShieldCheck,
+  SlidersHorizontal,
+  Wand2,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { SayroVoiceOrb } from "@/components/shared/SayroVoiceOrb";
 
 interface WelcomeScreenProps {
   onStartTour: () => void;
@@ -16,42 +26,34 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const sections = [
+  const steps = [
     {
       icon: Cpu,
-      title: t("tour.welcome.sections.models.title", {
-        defaultValue: "1. Models",
-      }),
-      detail: t("tour.welcome.sections.models.detail", {
-        defaultValue: "Pick and manage offline speech engines.",
-      }),
+      label: "Models",
+      count: "3",
+      accent: "var(--guide-models)",
+      bg: "var(--guide-models-bg)",
     },
     {
       icon: SlidersHorizontal,
-      title: t("tour.welcome.sections.advanced.title", {
-        defaultValue: "2. Advanced",
-      }),
-      detail: t("tour.welcome.sections.advanced.detail", {
-        defaultValue: "Tray behavior, overlays, VAD & GPU settings.",
-      }),
+      label: "Advanced",
+      count: "5",
+      accent: "var(--guide-advanced)",
+      bg: "var(--guide-advanced-bg)",
     },
     {
       icon: Wand2,
-      title: t("tour.welcome.sections.post.title", {
-        defaultValue: "3. Post Process",
-      }),
-      detail: t("tour.welcome.sections.post.detail", {
-        defaultValue: "Filler cleanup, custom words & AI polishing.",
-      }),
+      label: "Polish",
+      count: "3",
+      accent: "var(--guide-post)",
+      bg: "var(--guide-post-bg)",
     },
     {
       icon: Compass,
-      title: t("tour.welcome.sections.general.title", {
-        defaultValue: "4. General",
-      }),
-      detail: t("tour.welcome.sections.general.detail", {
-        defaultValue: "Shortcuts, mic, theme, language & updates.",
-      }),
+      label: "General",
+      count: "5",
+      accent: "var(--guide-general)",
+      bg: "var(--guide-general-bg)",
     },
   ];
 
@@ -60,116 +62,107 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="sayro-tour-welcome-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-4 animate-fade"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-lg p-3 animate-fade"
     >
-      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-line-strong bg-background shadow-2xl">
-        {/* Subtle ambient header glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-logo-primary/15 blur-3xl"
-        />
-
-        <div className="relative p-7 space-y-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-surface shadow-sm">
-                <img
-                  src="/icons/sayro/sayro-44.png"
-                  alt="Sayro"
-                  className="h-9 w-9 rounded-xl object-cover"
-                />
-              </div>
-              <div>
-                <h1
-                  id="sayro-tour-welcome-title"
-                  className="text-xl font-semibold tracking-tight text-text"
-                >
-                  {t("tour.welcome.title", {
-                    defaultValue: "Welcome to Sayro",
-                  })}
-                </h1>
-                <p className="text-sm font-medium text-logo-primary">
-                  {t("tour.welcome.tagline", {
-                    defaultValue: "Your voice, your workflow, your control.",
-                  })}
-                </p>
-              </div>
-            </div>
-
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-2">
-              <Clock className="h-3 w-3 text-logo-primary" />
-              {t("tour.welcome.duration", { defaultValue: "~3 min tour" })}
-            </span>
-          </div>
-
-          <p className="text-[13px] leading-relaxed text-ink-2">
-            {t("tour.welcome.intro", {
-              defaultValue:
-                "Let's take a quick interactive tour to help you understand Sayro's features and configure your experience. You can try real controls safely and choose whether to keep or restore your settings at the end.",
-            })}
-          </p>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {sections.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-xl border border-line bg-surface/80 p-3 flex items-start gap-2.5"
-                >
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-logo-primary/12 text-logo-primary">
-                    <Icon className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[12.5px] font-semibold text-text">
-                      {item.title}
-                    </div>
-                    <div className="text-[11.5px] leading-snug text-ink-2">
-                      {item.detail}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-line">
-            <button
-              type="button"
-              onClick={onOpenTutorials}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-3 hover:text-text transition-colors cursor-pointer"
+      <div
+        className="help-modal-spring relative w-full max-w-[468px] overflow-hidden rounded-3xl border border-line-strong bg-surface p-6 space-y-5 text-center"
+        style={{ backgroundImage: "var(--help-hero-mesh)" }}
+      >
+        {/* Studio Orb Centerpiece */}
+        <div className="flex flex-col items-center gap-3 pt-1">
+          <SayroVoiceOrb size={62} mode="ambient" />
+          <div className="space-y-1">
+            <h1
+              id="sayro-tour-welcome-title"
+              className="text-[23px] font-semibold tracking-[-0.4px] text-text leading-none"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              {t("tour.welcome.exploreLater", {
-                defaultValue: "Explore feature guides later",
+              {t("tour.welcome.title", { defaultValue: "Welcome to Sayro" })}
+            </h1>
+            <p className="text-[12.5px] font-semibold text-logo-primary tracking-[0.01em]">
+              {t("tour.welcome.tagline", {
+                defaultValue: "Speak. Clean. Type.",
               })}
-            </button>
+            </p>
+          </div>
+        </div>
 
-            <div className="flex items-center gap-2.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onExploreOnMyOwn}
+        {/* Connected 4-node visual journey */}
+        <div className="relative grid grid-cols-4 gap-2">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[26px] left-[12%] right-[12%] h-px bg-line-strong"
+          />
+          {steps.map(({ icon: Icon, label, count, accent, bg }, idx) => (
+            <div
+              key={label}
+              className="help-enter relative flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-background/85 backdrop-blur-sm py-3 px-1.5"
+              style={{ "--stagger": idx + 1 } as React.CSSProperties}
+            >
+              <span
+                className="flex h-8 w-8 items-center justify-center rounded-xl border"
+                style={{
+                  backgroundColor: bg,
+                  color: accent,
+                  borderColor: "rgba(255,255,255,0.08)",
+                }}
               >
-                {t("tour.welcome.skipForNow", {
-                  defaultValue: "Explore on My Own",
-                })}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={onStartTour}
-              >
-                <span>
-                  {t("tour.welcome.startTour", {
-                    defaultValue: "Start Product Tour",
-                  })}
-                </span>
-                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Button>
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="text-[11px] font-semibold text-text">
+                {label}
+              </span>
+              <span className="text-[10px] font-medium text-ink-3 tabular-nums">
+                {count}
+              </span>
             </div>
+          ))}
+        </div>
+
+        {/* Subtle trust icon chips */}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-ink-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-background/70 px-2.5 py-1">
+            <Zap className="h-3 w-3 text-[var(--guide-models)]" /> Live
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-background/70 px-2.5 py-1">
+            <RotateCcw className="h-3 w-3 text-[var(--guide-advanced)]" /> Safe undo
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-background/70 px-2.5 py-1">
+            <ShieldCheck className="h-3 w-3 text-[var(--guide-post)]" /> Offline
+          </span>
+        </div>
+
+        {/* Clean Action Footer */}
+        <div className="flex items-center justify-between gap-2 pt-3.5 border-t border-line/80">
+          <button
+            type="button"
+            onClick={onOpenTutorials}
+            className="text-[12px] font-medium text-ink-3 hover:text-text transition-colors cursor-pointer"
+          >
+            {t("tour.welcome.exploreLater", { defaultValue: "Guides" })}
+          </button>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onExploreOnMyOwn}
+              className="rounded-full"
+            >
+              {t("tour.welcome.skipForNow", { defaultValue: "Skip" })}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onStartTour}
+              className="help-sheen-btn rounded-full"
+            >
+              <span>
+                {t("tour.welcome.startTour", { defaultValue: "Start Tour" })}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
           </div>
         </div>
       </div>

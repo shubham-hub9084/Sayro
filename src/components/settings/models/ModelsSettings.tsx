@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CpuAnimatedIcon } from "@/components/icons/AnimatedNavIcons";
 import { RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -141,15 +142,27 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
       {/* The title, and across from it where to change the languages the
           grades are for. */}
-      <div className="mb-[16px] flex flex-none items-center justify-between gap-[12px] px-[12px]">
-        <h1 className="text-[26px] font-semibold leading-[32px] tracking-[-0.4px] text-text">
-          {t("settings.models.title")}
-        </h1>
+      <div
+        className="help-enter mb-[14px] flex flex-none items-end justify-between gap-[12px] px-[12px]"
+        style={{ "--stagger": 0 } as React.CSSProperties}
+      >
+        <div className="flex flex-col gap-0.5">
+          <div
+            className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]"
+            style={{ color: "var(--guide-models)" }}
+          >
+            <CpuAnimatedIcon className="h-3.5 w-3.5" />
+            Offline Engines
+          </div>
+          <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
+            {t("settings.models.title")}
+          </h1>
+        </div>
         {onChangeLanguages && (
           <button
             type="button"
             onClick={onChangeLanguages}
-            className="shrink-0 cursor-pointer text-sm text-text underline decoration-line-strong underline-offset-[3px] hover:decoration-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+            className="shrink-0 cursor-pointer rounded-full border border-line bg-surface px-3 py-1 text-[11.5px] font-medium text-text hover:border-logo-primary hover:bg-secondary-container hover:text-on-secondary-container transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60"
           >
             {t("settings.models.changeLanguages")}
           </button>

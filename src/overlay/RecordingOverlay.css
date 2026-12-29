@@ -3,20 +3,21 @@
 :root {
   --s-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
     "Segoe UI", Roboto, sans-serif;
-  /* Obsidian-black floating pill (solid so underlying text never bleeds through).
-     Always sleek black across light & dark themes, with Apple Blue waveform. */
-  --s-surface: #0a0a0c;
-  --s-text: #f5f5f7;
-  --s-accent: #64b5ff;
-  --s-accent-soft: rgba(100, 181, 255, 0.22);
-  --s-muted: rgba(245, 245, 247, 0.72);
-  --s-faint: #98989d;
-  --s-border: #2c2c2e;
+  /* OLED-black floating pill (solid so underlying text never bleeds through).
+     Matches Twitter dark surface across light & dark themes, with Twitter Blue waveform. */
+  --s-surface: #000000;
+  --s-text: #e7e9ea;
+  --s-accent: #1c9cf0;
+  --s-accent-soft: rgba(29, 161, 242, 0.22);
+  --s-muted: rgba(231, 233, 234, 0.72);
+  --s-faint: #72767a;
+  --s-border: #38444d;
   --s-hair: rgba(255, 255, 255, 0.1);
   --s-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 10px 28px rgba(0, 0, 0, 0.55);
-  --s-wave-grad: linear-gradient(180deg, #64b5ff 0%, #3b9eff 100%);
+    0 10px 28px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(29, 161, 242, 0.12);
+  --s-wave-grad: linear-gradient(180deg, #1e9df1 0%, #1da1f2 100%);
 
   /* Card geometry — single source of truth for the visible overlay sizes. The
      native overlay window (overlay.rs) is sized from these: it must be at least
@@ -35,8 +36,8 @@
 /* Explicit fallback kept in sync for check:color-fallbacks (no color-mix used). */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root {
-    --s-surface: #0a0a0c;
-    --s-accent-soft: rgba(100, 181, 255, 0.22);
+    --s-surface: #000000;
+    --s-accent-soft: rgba(29, 161, 242, 0.22);
   }
 }
 /* ============================================================
@@ -231,8 +232,8 @@
   border-radius: 24px;
 }
 .scard.level-error {
-  --notice: #ff453a;
-  border-color: rgba(255, 69, 58, 0.5);
+  --notice: #f4212e;
+  border-color: rgba(244, 33, 46, 0.5);
 }
 .scard.level-warning {
   --notice: var(--dark-color-warning);
@@ -380,7 +381,7 @@
   transition: background-color 180ms ease;
 }
 .sdot-halo.ready {
-  background: rgba(255, 69, 58, 0.15);
+  background: rgba(244, 33, 46, 0.16);
   animation: rec-halo-pulse 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 .sdot-halo.arming {
@@ -408,7 +409,7 @@
     opacity 180ms ease;
 }
 .sdot.ready {
-  background: #ff453a;
+  background: #f4212e;
   opacity: 1;
 }
 /* A quiet neutral dot while the host has not delivered its first sample yet. */
@@ -518,14 +519,14 @@
   transform: scale(0.92);
 }
 
-/* working state (transcribing / polishing) — Apple Blue spinner + crisp label */
+/* working state (transcribing / polishing) — Twitter Blue spinner + crisp label */
 .sspinner {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid rgba(100, 181, 255, 0.18);
+  border: 2px solid rgba(29, 161, 242, 0.18);
   border-top-color: var(--s-accent);
-  border-right-color: rgba(100, 181, 255, 0.55);
+  border-right-color: rgba(29, 161, 242, 0.55);
   animation: sspin 0.85s linear infinite;
   flex: none;
   will-change: transform;

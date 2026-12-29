@@ -381,7 +381,7 @@ function App() {
               {/* Models fills the window: its table scrolls, not the page. */}
               <div
                 key={currentSection}
-                className={`flex flex-col items-center px-6 py-6 gap-5 animate-fade ${currentSection === "models" ? "h-full" : ""}`}
+                className={`flex flex-col items-center px-6 py-6 gap-5 studio-page-enter ${currentSection === "models" ? "h-full" : ""}`}
               >
                 <SecureInputWarning />
                 {renderSettingsContent(

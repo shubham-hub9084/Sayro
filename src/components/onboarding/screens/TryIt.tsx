@@ -9,7 +9,7 @@ import { prefersReducedMotion } from "@/lib/utils/motion";
 import { Button } from "../../ui/Button";
 import { TextLink } from "../../ui/TextLink";
 import { CapturedKeys, captureHintKey, Keycaps } from "../../shared/Keycaps";
-import { Mascot } from "../../shared/Mascot";
+import { SayroVoiceOrb } from "../../shared/SayroVoiceOrb";
 import TrayIcon from "../../icons/TrayIcon";
 import { DesktopBar } from "../DesktopBar";
 import { WindowBar } from "../WindowBar";
@@ -631,30 +631,20 @@ export const TryIt: React.FC<TryItProps> = ({
                 }
               >
                 <span className="try-pose">
-                  <Mascot
+                  <SayroVoiceOrb
                     key={fived ? "finale" : e.fives}
-                    size={88}
-                    animation={fived || e.fives ? "slap" : "wave"}
+                    size={72}
+                    mode={
+                      fived || e.fives > 0
+                        ? "celebrate"
+                        : e.phase === "idle"
+                          ? moving
+                            ? "celebrate"
+                            : "ambient"
+                          : "listen"
+                    }
                   />
                 </span>
-                {(fived || e.fives > 0) && (
-                  <span
-                    key={fived ? "burst-finale" : `burst-${e.fives}`}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute start-1/2 -top-[22px] -ms-[20px] animate-burst opacity-0"
-                  >
-                    <svg
-                      viewBox="0 0 60 60"
-                      width="40"
-                      height="40"
-                      className="block fill-none stroke-background-ui"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    >
-                      <path d="M30 22V6M40 26l10-10M20 26 10 16" />
-                    </svg>
-                  </span>
-                )}
               </button>
               <div
                 ref={bubble}

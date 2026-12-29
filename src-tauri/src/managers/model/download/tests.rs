@@ -78,6 +78,48 @@ fn test_verify_sha256_fails_and_deletes_partial_when_file_missing() {
     assert!(result.is_err(), "missing file must return an error");
 }
 
+#[test]
+fn test_is_non_empty_file() {
+    let dir = TempDir::new().unwrap();
+    let empty = dir.path().join("empty.gguf");
+    File::create(&empty).unwrap();
+    let full = dir.path().join("full.gguf");
+    fs::write(&full, b"weights").unwrap();
+
+    assert!(!is_non_empty_file(&dir.path().join("missing.gguf")));
+    assert!(!is_non_empty_file(dir.path()));
+    assert!(!is_non_empty_file(&empty));
+    assert!(is_non_empty_file(&full));
+}
+
+#[test]
+fn test_rename_with_retry_creates_and_replaces_nested_target() {
+    let dir = TempDir::new().unwrap();
+    let src = dir.path().join("model.partial");
+    let dst = dir.path().join("nested").join("model.gguf");
+    fs::write(&src, b"new-weights").unwrap();
+    rename_with_retry(&src, &dst).unwrap();
+    assert!(!src.exists());
+    assert_eq!(fs::read(&dst).unwrap(), b"new-weights");
+
+    fs::write(&src, b"updated-weights").unwrap();
+    rename_with_retry(&src, &dst).unwrap();
+    assert_eq!(fs::read(&dst).unwrap(), b"updated-weights");
+}
+
+#[test]
+fn test_is_non_retryable_download_error() {
+    assert!(is_non_retryable_download_error(&anyhow::anyhow!(
+        "Not enough free disk space (10.0 MB available, 500.0 MB required)."
+    )));
+    assert!(is_non_retryable_download_error(&anyhow::anyhow!(
+        "server returned HTTP 404 Not Found"
+    )));
+    assert!(!is_non_retryable_download_error(&anyhow::anyhow!(
+        "transfer stalled: no data for 60s"
+    )));
+}
+
 // ── Resumable HTTP downloader tests ───────────────────────────────────────
 //
 // Each test drives `download_http_resumable_with_events` against a scripted

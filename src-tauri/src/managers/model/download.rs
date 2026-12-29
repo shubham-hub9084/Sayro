@@ -55,6 +55,88 @@ fn available_disk_space(_dir: &Path) -> Option<u64> {
     None
 }
 
+/// True only when `path` exists, is a regular file, and is non-empty.
+pub(super) fn is_non_empty_file(path: &Path) -> bool {
+    path.metadata()
+        .map(|m| m.is_file() && m.len() > 0)
+        .unwrap_or(false)
+}
+
+/// Ensures `dir` exists, returning a clear user-facing error if creation fails
+/// (for example due to permissions, Controlled Folder Access, or a read-only drive).
+pub(super) fn ensure_dir_exists(dir: &Path) -> Result<()> {
+    if dir.as_os_str().is_empty() {
+        return Ok(());
+    }
+    fs::create_dir_all(dir).map_err(|e| {
+        anyhow::anyhow!(
+            "Unable to create model storage folder '{}': {}. Check folder permissions or available disk space.",
+            dir.display(),
+            e
+        )
+    })
+}
+
+/// Atomically moves `src` into `dst` with backoff retries for transient Windows
+/// antivirus / indexing locks (`ERROR_SHARING_VIOLATION` / `ERROR_LOCK_VIOLATION` /
+/// `ERROR_ACCESS_DENIED`). Replaces an existing file at `dst` if present.
+pub(super) fn rename_with_retry(src: &Path, dst: &Path) -> Result<()> {
+    if let Some(parent) = dst.parent() {
+        ensure_dir_exists(parent)?;
+    }
+    const DELAYS_MS: [u64; 8] = [150, 300, 500, 750, 1000, 1500, 2000, 2500];
+    let mut last_err: Option<std::io::Error> = None;
+
+    for attempt in 0..=DELAYS_MS.len() {
+        // On Windows `fs::rename` can fail if the destination already exists.
+        if dst.exists() && attempt > 0 {
+            let _ = fs::remove_file(dst);
+        }
+        match fs::rename(src, dst) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                let raw = e.raw_os_error();
+                let transient = matches!(raw, Some(5) | Some(32) | Some(33))
+                    || e.kind() == std::io::ErrorKind::PermissionDenied;
+                if !transient || attempt == DELAYS_MS.len() {
+                    last_err = Some(e);
+                    break;
+                }
+                warn!(
+                    "Rename {:?} -> {:?} hit transient lock (attempt {}/{}): {}; retrying in {}ms",
+                    src,
+                    dst,
+                    attempt + 1,
+                    DELAYS_MS.len(),
+                    e,
+                    DELAYS_MS[attempt]
+                );
+                std::thread::sleep(Duration::from_millis(DELAYS_MS[attempt]));
+                last_err = Some(e);
+            }
+        }
+    }
+
+    let err = last_err.unwrap_or_else(|| std::io::Error::other("unknown rename error"));
+    Err(anyhow::anyhow!(
+        "Downloaded model could not be saved to '{}': {}. Close antivirus/security locks and retry.",
+        dst.display(),
+        err
+    ))
+}
+
+/// Returns true for errors that retrying the same URL cannot fix.
+pub(super) fn is_non_retryable_download_error(err: &anyhow::Error) -> bool {
+    let msg = err.to_string().to_ascii_lowercase();
+    msg.contains("not enough free disk space")
+        || msg.contains("unable to create model storage folder")
+        || msg.contains("http 401")
+        || msg.contains("http 403")
+        || msg.contains("http 404")
+        || msg.contains("http 410")
+        || msg.contains("http 451")
+}
+
 /// Bound on connection setup for direct HTTP downloads (mirror + URL models).
 const HTTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -285,6 +367,10 @@ impl ModelManager {
         cancel_token: &CancellationToken,
         emit: &(dyn Fn(HttpDownloadEvent<'_>) + Send + Sync),
     ) -> Result<HttpDownloadOutcome> {
+        if let Some(parent) = partial_path.parent() {
+            ensure_dir_exists(parent)?;
+        }
+
         let mut resume_from = partial_path.metadata().map(|m| m.len()).unwrap_or(0);
 
         if let Some(expected) = expected_size {
@@ -327,6 +413,7 @@ impl ModelManager {
         }
 
         let client = reqwest::Client::builder()
+            .user_agent(concat!("Sayro/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(HTTP_CONNECT_TIMEOUT)
             .build()?;
         let mut request = client.get(url);

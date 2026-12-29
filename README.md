@@ -100,6 +100,18 @@ Sayro is distributed as a native **Windows 10/11 (64-bit)** installer so you can
   </tr>
   <tr>
     <td width="50%" align="center">
+      <img src="docs/screenshots/help-tutorials.png" alt="Sayro Help & Tutorials" width="100%" />
+      <br />
+      <strong>Help & Tutorials</strong> — Visual-first guides, Voice Orb progress ring & live hotkey dock
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/welcome.png" alt="Sayro Welcome Onboarding Modal" width="100%" />
+      <br />
+      <strong>Product Tour Welcome</strong> — Compact 4-step visual roadmap with Acoustic Voice Orb
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
       <img src="docs/screenshots/history.png" alt="Sayro Transcription History" width="100%" />
       <br />
       <strong>Transcription History</strong> — Search, star, copy, retry, or transcribe local audio files
@@ -107,7 +119,7 @@ Sayro is distributed as a native **Windows 10/11 (64-bit)** installer so you can
     <td width="50%" align="center">
       <img src="docs/screenshots/tour.png" alt="Sayro Interactive Product Tour" width="100%" />
       <br />
-      <strong>Interactive Product Tour</strong> — Step-by-step guided walkthrough with live demonstration controls
+      <strong>Interactive Guided Tour</strong> — Visual step previews, spotlight ring & live Post Process sandbox
     </td>
   </tr>
 </table>
@@ -115,8 +127,21 @@ Sayro is distributed as a native **Windows 10/11 (64-bit)** installer so you can
 <p align="center">
   <img src="docs/screenshots/about.png" alt="Sayro About Screen" width="75%" />
   <br />
-  <strong>About & Diagnostics</strong> — Version info, app data/log directories, and one-click update verification
+  <strong>About & Diagnostics</strong> — Sayro Voice Orb identity card, app data/log directories & one-click updates
 </p>
+
+---
+
+## What's New in v1.0.2
+
+- **Twitter (`@serafimcloud`) Light & Dark Theme:** Refreshed palette across the entire app and floating pill (OLED `#000000` / `#17181c` / `#1c9cf0` Dark; `#ffffff` / `#f7f8f8` / `#1e9df1` Light).
+- **Sayro Acoustic Voice Orb:** Custom animated 5-bar waveform orb with concentric pulse rings replacing the old waving hand mascot everywhere.
+- **Complete Hand Logo Cleanup:** Deleted unused `SayroMascot.tsx` & `Mascot.tsx`, replaced the 28 KB hand SVG in `TrayIcon.tsx` with a clean Sayro waveform mark, and removed dead wave/slap/burst CSS.
+- **Studio UI, Motion & 21st.dev Animated Icons:** Layered depth, tonal category accents, smooth tab transitions, and ISC-licensed Lucide hover-animated icons across the Sidebar and page headers.
+- **Visual-First Help & Tutorials + Guided Tour:** Compact `720 × 600`-friendly redesign with mini-UI step previews, animated circular progress ring, and live saved hotkey keycaps.
+- **Reliable Model Downloads for New Windows Users:** Direct resumable HTTP downloads into `%APPDATA%\com.pais.handy\models\` with mirror fallback, SHA-256 verification, and Windows Defender-safe rename retries.
+
+See [CHANGELOG.md](./CHANGELOG.md) for the complete version history.
 
 ---
 

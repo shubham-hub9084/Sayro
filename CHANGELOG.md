@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.0.2] - 2026-12-29
+
+### Added
+- **Twitter (`@serafimcloud`) Light & Dark Color System**: Complete app-wide palette refresh (`#ffffff` / `#f7f8f8` / `#e3ecf6` / `#1e9df1` in Light; OLED `#000000` / `#17181c` / `#061622` / `#1c9cf0` in Dark), including the floating dictation pill, borders, semantic status colors, and synced `color-mix()` WebKit fallbacks.
+- **Signature Sayro Acoustic Voice Orb**: Custom GPU-composited animated 5-bar waveform orb with concentric acoustic ripple rings (`ambient`, `listen`, `celebrate`, and `subtle` modes) replacing the old waving hand mascot across Onboarding, Product Tour, and About.
+- **Studio UI & Motion System**: Layered specular surface depth, tonal category accents across the Sidebar & every settings view (**General**, **History**, **Models**, **Advanced**, **Post Process**, **About**), smooth tab-switch glide transitions, animated circular SVG progress ring, and staggered card entrances with full `prefers-reduced-motion` support.
+- **21st.dev Animated Lucide Icons**: Replaced static navigation icons with crisp ISC-licensed Lucide `24×24` SVG icons from `21st.dev/inspiration/icons` enhanced with lightweight CSS hover micro-interactions (gliding slider handles, pulsing CPU core, rotating gear, twinkling sparkles, opening book, ticking history clock, tilting moon & rotating sun).
+- **Visual-First Help & Tutorials + Guided Tour**: Redesigned **Help & Tutorials**, **Welcome** modal, and **Interactive Guided Tour** compact-first for Sayro's default `720 × 600` window — replacing long prose with animated mini-UI previews, live saved hotkey keycaps, and a compact interactive Post Process example sandbox.
+
+### Fixed
+- **Reliable Model Downloads for New Windows Users**: Replaced `hf-hub`'s Windows symlink & unretried rename flow with direct single-stream resumable HTTP downloads into `%APPDATA%\com.pais.handy\models\` (with Hugging Face + mirror fallback, catalog SHA-256 verification, `ensure_dir_exists` before disk-space checks, 8-attempt Defender-safe `rename_with_retry`, non-retryable error detection, and `Sayro/<version>` User-Agent). Existing `~/.cache/huggingface/hub` downloads remain supported automatically.
+- **Removed All Remaining Handy Hand Logos & Mascot Remnants**: Deleted unused `SayroMascot.tsx` and `Mascot.tsx`, replaced the 28 KB traced hand SVG in `TrayIcon.tsx` with a crisp Sayro waveform mark (`~27 KB` smaller JS bundle), and removed dead wave/slap/burst keyframes and mascot CSS tokens.
+- **Compact Fallback Version Sync**: Updated fallback version strings in `Sidebar.tsx`, `AboutSettings.tsx`, and `Footer.tsx` to `1.0.2`.
+
+---
+
 ## [1.0.1] - 2026-12-19
 
 ### Changed

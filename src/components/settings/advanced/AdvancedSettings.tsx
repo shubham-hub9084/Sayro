@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { CogAnimatedIcon } from "@/components/icons/AnimatedNavIcons";
 import { ShowOverlay } from "../ShowOverlay";
 import { ModelUnloadTimeoutSetting } from "../ModelUnloadTimeout";
 import { CustomWords } from "../CustomWords";
@@ -45,19 +46,27 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
   const customWordsCount = (getSetting("custom_words") ?? []).length;
 
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[26px] font-semibold leading-[32px] tracking-[-0.4px] text-text">
+    <div className="max-w-3xl w-full mx-auto space-y-5 pb-2">
+      <div
+        className="help-enter flex flex-col gap-0.5"
+        style={{ "--stagger": 0 } as React.CSSProperties}
+      >
+        <div
+          className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]"
+          style={{ color: "var(--guide-advanced)" }}
+        >
+          <CogAnimatedIcon className="h-3.5 w-3.5" />
+          System & Performance
+        </div>
+        <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
           {t("sidebar.advanced")}
         </h1>
-        <p className="text-[12px] leading-[17px] text-ink-2">
-          {t("settings.advanced.subtitle", {
-            defaultValue:
-              "Hardware acceleration, desktop integration, and developer preferences.",
-          })}
-        </p>
       </div>
-      <div data-tour-id="advanced-app-lifecycle">
+      <div
+        data-tour-id="advanced-app-lifecycle"
+        className="help-enter"
+        style={{ "--stagger": 1 } as React.CSSProperties}
+      >
         <SettingsGroup title={t("settings.advanced.groups.app")}>
           <StartHidden descriptionMode="inline" grouped={true} />
           <AutostartToggle descriptionMode="inline" grouped={true} />
@@ -70,7 +79,11 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
         </SettingsGroup>
       </div>
 
-      <div data-tour-id="advanced-output">
+      <div
+        data-tour-id="advanced-output"
+        className="help-enter"
+        style={{ "--stagger": 2 } as React.CSSProperties}
+      >
         <SettingsGroup title={t("settings.advanced.groups.output")}>
           <PasteMethodSetting descriptionMode="inline" grouped={true} />
           <TypingToolSetting descriptionMode="inline" grouped={true} />
@@ -79,7 +92,11 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
         </SettingsGroup>
       </div>
 
-      <div data-tour-id="advanced-transcription" className="space-y-6">
+      <div
+        data-tour-id="advanced-transcription"
+        className="help-enter space-y-5"
+        style={{ "--stagger": 3 } as React.CSSProperties}
+      >
         <SettingsGroup title={t("settings.advanced.groups.transcription")}>
           <VoiceActivityDetection descriptionMode="inline" grouped={true} />
           <LongFormChunking descriptionMode="inline" grouped={true} />

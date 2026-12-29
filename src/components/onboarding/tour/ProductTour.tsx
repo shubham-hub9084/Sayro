@@ -1,24 +1,89 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ChevronRight,
-  RotateCcw,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { SayroVoiceOrb } from "@/components/shared/SayroVoiceOrb";
 import type { SidebarSection } from "@/components/Sidebar";
 import { useSettings } from "@/hooks/useSettings";
-import {
-  TOUR_SECTIONS,
-  getStepsForSectionFilter,
-} from "./tourCatalog";
+import { TOUR_SECTIONS, getStepsForSectionFilter } from "./tourCatalog";
 import { useTourStore } from "./tourStore";
 import { ModelTradeoffDemo } from "./ModelTradeoffDemo";
 import { PostProcessSandbox } from "./PostProcessSandbox";
+import { TourStepVisual } from "./TourVisuals";
+
+const SHORT_SUMMARY: Record<string, { line: string; tip: string }> = {
+  "models-overview": {
+    line: "Filter by streaming, translation & speed.",
+    tip: "Default: All models",
+  },
+  "models-local": {
+    line: "Click a saved model to switch instantly.",
+    tip: "Keep 1 active",
+  },
+  "models-catalog": {
+    line: "Download verified offline speech models.",
+    tip: "Parakeet V3",
+  },
+  "advanced-app-lifecycle": {
+    line: "Stay ready in tray & free RAM when idle.",
+    tip: "Unload: 5 min",
+  },
+  "advanced-overlay": {
+    line: "Live floating pill confirms recording.",
+    tip: "Minimal • Bottom",
+  },
+  "advanced-output": {
+    line: "Pick how text pastes into any app.",
+    tip: "Ctrl + V",
+  },
+  "advanced-transcription": {
+    line: "Auto-trims silence & splits long audio.",
+    tip: "VAD: On",
+  },
+  "advanced-experimental": {
+    line: "Hardware acceleration with CPU fallback.",
+    tip: "Auto GPU",
+  },
+  "post-cleanup": {
+    line: "Strips fillers & adds punctuation offline.",
+    tip: "All rules ON",
+  },
+  "post-custom-words": {
+    line: "Fixes names, brands & jargon spelling.",
+    tip: "Add 5–20 words",
+  },
+  "post-ai": {
+    line: "AI polish online, offline fallback always.",
+    tip: "Groq + Test",
+  },
+  "general-shortcuts": {
+    line: "Global hotkey works in every app.",
+    tip: "Ctrl + Space",
+  },
+  "general-activation": {
+    line: "Hold for quick notes, tap for hands-free.",
+    tip: "Auto mode",
+  },
+  "general-languages": {
+    line: "Pick spoken languages to rank models.",
+    tip: "Auto detect",
+  },
+  "general-sound": {
+    line: "Choose mic, mute & chime volume.",
+    tip: "Chimes: On",
+  },
+  "about-preferences": {
+    line: "Switch theme, UI language & updates.",
+    tip: "Auto updates",
+  },
+};
+
+const SECTION_ACCENT: Record<string, string> = {
+  models: "var(--guide-models)",
+  advanced: "var(--guide-advanced)",
+  postprocessing: "var(--guide-post)",
+  general: "var(--guide-general)",
+};
 
 interface ProductTourProps {
   activeSection: SidebarSection;
@@ -43,7 +108,6 @@ export const ProductTour: React.FC<ProductTourProps> = ({
     stepIndex,
     nextStep,
     prevStep,
-    skipSection,
     skipTour,
     restartTour,
     finishTour,
@@ -55,7 +119,6 @@ export const ProductTour: React.FC<ProductTourProps> = ({
 
   const experimentalEnabled = getSetting("experimental_enabled") ?? false;
 
-  // Ensure the matching settings tab is active and experimental section is visible if required.
   useEffect(() => {
     if (!currentStep) return;
     if (activeSection !== currentStep.targetSection) {
@@ -72,7 +135,6 @@ export const ProductTour: React.FC<ProductTourProps> = ({
     updateSetting,
   ]);
 
-  // Locate, scroll into view, and track the spotlight target box.
   useEffect(() => {
     if (!currentStep) return;
 
@@ -135,148 +197,154 @@ export const ProductTour: React.FC<ProductTourProps> = ({
   const currentSectionIdx = visibleSections.findIndex(
     (s) => s.id === currentStep.section,
   );
+  const progressPct =
+    steps.length > 0 ? Math.round(((stepIndex + 1) / steps.length) * 100) : 0;
+  const accent = SECTION_ACCENT[currentStep.section] ?? "var(--color-logo-primary)";
+
+  const copy = SHORT_SUMMARY[currentStep.id] ?? {
+    line: currentStep.whatItDoes.split(".")[0] + ".",
+    tip: currentStep.recommended,
+  };
 
   return (
     <>
-      {/* Non-blocking spotlight highlight ring around active setting group */}
       {targetBox && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-30 rounded-xl ring-2 ring-logo-primary/80 transition-all duration-300 ease-out"
+          className="tour-spotlight pointer-events-none fixed z-30 rounded-xl ring-2 ring-logo-primary"
           style={{
             top: targetBox.top,
             left: targetBox.left,
             width: targetBox.width,
             height: targetBox.height,
-            boxShadow:
-              "0 0 0 4px color-mix(in srgb, var(--color-logo-primary) 16%, transparent)",
           }}
         />
       )}
 
-      {/* Docked floating Guidance Panel (non-blocking so user can interact with real settings) */}
       <aside
         role="region"
         aria-label={t("tour.panel.ariaLabel", {
           defaultValue: "Interactive Product Tour Guide",
         })}
-        className="sayro-update-toast fixed bottom-10 right-4 z-40 w-[390px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-background/95 backdrop-blur-xl shadow-2xl"
+        className="help-modal-spring fixed bottom-8 right-3 z-40 w-[320px] sm:w-[344px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-52px)] flex flex-col overflow-hidden rounded-3xl border border-line-strong bg-surface/95 backdrop-blur-xl"
       >
-        {/* Top bar: Section progress & controls */}
-        <div className="flex items-center justify-between gap-2 border-b border-line bg-surface/70 px-4 py-2.5">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-logo-primary" />
-            <span className="text-[11.5px] font-semibold text-text truncate">
-              {t("tour.panel.stepCounter", {
-                current: stepIndex + 1,
-                total: steps.length,
-                defaultValue: `Step ${stepIndex + 1} of ${steps.length}`,
-              })}
+            <SayroVoiceOrb size={20} mode="subtle" />
+            <span className="text-[11px] font-semibold text-ink-2 tabular-nums">
+              {stepIndex + 1} / {steps.length}
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={restartTour}
-              title={t("tour.actions.restart", { defaultValue: "Restart Tour" })}
-              aria-label={t("tour.actions.restart", {
-                defaultValue: "Restart Tour",
-              })}
-              className="rounded-md p-1 text-ink-3 hover:bg-wash hover:text-text transition-colors cursor-pointer"
+              aria-label="Restart"
+              className="rounded-full p-1 text-ink-3 hover:bg-surface-high/70 hover:text-text transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={skipTour}
-              title={t("tour.actions.skipDemo", { defaultValue: "Skip Demo" })}
-              aria-label={t("tour.actions.skipDemo", {
-                defaultValue: "Skip Demo",
-              })}
-              className="rounded-md p-1 text-ink-3 hover:bg-wash hover:text-text transition-colors cursor-pointer"
+              aria-label="Close"
+              className="rounded-full p-1 text-ink-3 hover:bg-surface-high/70 hover:text-text transition-colors cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Section pills */}
-        <div className="flex items-center gap-1 px-4 pt-2.5">
-          {visibleSections.map((sec, idx) => {
-            const isActive = sec.id === currentStep.section;
-            const isDone = idx < currentSectionIdx;
-            return (
+        {/* Segmented Progress Pills */}
+        <div className="flex items-center gap-1 px-4 pb-2.5">
+          {visibleSections.length > 1 ? (
+            visibleSections.map((sec, idx) => {
+              const isActive = sec.id === currentStep.section;
+              const isDone = idx < currentSectionIdx;
+              const secAccent = SECTION_ACCENT[sec.id] ?? "var(--color-logo-primary)";
+              return (
+                <div
+                  key={sec.id}
+                  className="flex-1 flex items-center justify-center gap-0.5 rounded-full py-0.5 text-[9.5px] font-semibold truncate border transition-all duration-300"
+                  style={
+                    isActive
+                      ? {
+                          backgroundColor: secAccent,
+                          color: "#ffffff",
+                          borderColor: secAccent,
+                        }
+                      : isDone
+                        ? {
+                            backgroundColor: "var(--guide-post-bg)",
+                            color: "var(--guide-post)",
+                            borderColor: "rgba(0, 184, 122, 0.3)",
+                          }
+                        : {
+                            backgroundColor: "var(--color-background)",
+                            color: "var(--color-ink-3)",
+                            borderColor: "var(--color-line)",
+                          }
+                  }
+                >
+                  <span className="truncate">{sec.label}</span>
+                  {isDone && <Check className="h-2.5 w-2.5 shrink-0" />}
+                </div>
+              );
+            })
+          ) : (
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-highest">
               <div
-                key={sec.id}
-                className={`flex-1 rounded-md px-1.5 py-1 text-center text-[10.5px] font-medium transition-colors ${
-                  isActive
-                    ? "bg-logo-primary/15 text-text border border-logo-primary/40"
-                    : isDone
-                      ? "bg-moss-wash text-moss border border-moss/30"
-                      : "bg-surface text-ink-3 border border-line"
-                }`}
-              >
-                {sec.label}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Scrollable guidance content */}
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-[12px]">
-          <div>
-            <div className="text-[10.5px] font-semibold uppercase tracking-wide text-logo-primary">
-              {currentStep.featureName}
+                className="help-progress-fill h-full rounded-full"
+                style={{ width: `${progressPct}%`, backgroundColor: accent }}
+              />
             </div>
-            <h2 className="mt-0.5 text-[15px] font-semibold text-text leading-snug">
-              {currentStep.title}
-            </h2>
-          </div>
-
-          <div className="space-y-2 text-ink-2 leading-relaxed">
-            <div>
-              <span className="font-semibold text-text">
-                {t("tour.labels.whatItDoes", { defaultValue: "What it does: " })}
-              </span>
-              {currentStep.whatItDoes}
-            </div>
-            <div>
-              <span className="font-semibold text-text">
-                {t("tour.labels.whyItMatters", { defaultValue: "Why it matters: " })}
-              </span>
-              {currentStep.whyItMatters}
-            </div>
-            <div>
-              <span className="font-semibold text-text">
-                {t("tour.labels.whenToUse", { defaultValue: "When to use it: " })}
-              </span>
-              {currentStep.whenToUse}
-            </div>
-            <div className="rounded-lg border border-line bg-surface/80 p-2">
-              <span className="font-semibold text-text">
-                {t("tour.labels.recommended", {
-                  defaultValue: "Recommended: ",
-                })}
-              </span>
-              {currentStep.recommended}
-            </div>
-            <div className="text-[11.5px] text-ink-3">
-              <span className="font-medium text-ink-2">
-                {t("tour.labels.impact", { defaultValue: "Effect & impact: " })}
-              </span>
-              {currentStep.impact} {currentStep.toggleEffect}
-            </div>
-          </div>
-
-          {currentStep.demoKind === "model-tradeoff" && <ModelTradeoffDemo />}
-          {currentStep.demoKind === "post-process-sandbox" && (
-            <PostProcessSandbox />
           )}
         </div>
 
-        {/* Footer Navigation */}
-        <div className="flex items-center justify-between gap-2 border-t border-line bg-surface/70 px-4 py-2.5">
+        {/* Animated Step Body */}
+        <div
+          key={currentStep.id}
+          className="tour-step-enter flex-1 overflow-y-auto px-4 pb-3 space-y-3"
+        >
+          {currentStep.demoKind === "post-process-sandbox" ? (
+            <PostProcessSandbox />
+          ) : currentStep.demoKind === "model-tradeoff" ? (
+            <ModelTradeoffDemo />
+          ) : (
+            <TourStepVisual stepId={currentStep.id} />
+          )}
+
+          <div className="space-y-1.5 text-center">
+            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-text leading-snug">
+              {currentStep.title}
+            </h2>
+            <p className="text-[12px] text-ink-2 leading-snug">{copy.line}</p>
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold border"
+              style={{
+                backgroundColor: "var(--guide-post-bg)",
+                color: "var(--guide-post)",
+                borderColor: "rgba(0, 184, 122, 0.28)",
+              }}
+            >
+              <Check className="h-3 w-3" />
+              {copy.tip}
+            </span>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between gap-2 border-t border-line/80 px-4 py-2.5">
+          <button
+            type="button"
+            onClick={skipTour}
+            className="text-[11px] font-medium text-ink-3 hover:text-text transition-colors cursor-pointer"
+          >
+            {t("tour.actions.skipTour", { defaultValue: "Skip" })}
+          </button>
+
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
@@ -284,36 +352,21 @@ export const ProductTour: React.FC<ProductTourProps> = ({
               size="sm"
               disabled={isFirst}
               onClick={prevStep}
+              aria-label="Previous"
+              className="rounded-full"
             >
-              <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-              {t("tour.actions.previous", { defaultValue: "Previous" })}
+              <ArrowLeft className="h-3.5 w-3.5" />
             </Button>
-            {sectionFilter === "all" && !isLast && (
-              <button
-                type="button"
-                onClick={skipSection}
-                className="inline-flex items-center px-2 py-1 text-[11px] font-medium text-ink-3 hover:text-text transition-colors cursor-pointer"
-              >
-                <span>
-                  {t("tour.actions.skipSection", {
-                    defaultValue: "Skip section",
-                  })}
-                </span>
-                <ChevronRight className="h-3 w-3 ml-0.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5">
             {isLast ? (
               <Button
                 type="button"
                 variant="primary"
                 size="sm"
                 onClick={finishTour}
+                className="help-sheen-btn rounded-full"
               >
-                <Check className="h-3.5 w-3.5 mr-1" />
-                {t("tour.actions.finishDemo", { defaultValue: "Finish Demo" })}
+                <Check className="h-3.5 w-3.5" />
+                {t("tour.actions.finishDemo", { defaultValue: "Done" })}
               </Button>
             ) : (
               <Button
@@ -321,11 +374,10 @@ export const ProductTour: React.FC<ProductTourProps> = ({
                 variant="primary"
                 size="sm"
                 onClick={nextStep}
+                className="help-sheen-btn rounded-full"
               >
-                <span>
-                  {t("tour.actions.next", { defaultValue: "Next" })}
-                </span>
-                <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                <span>{t("tour.actions.next", { defaultValue: "Next" })}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             )}
           </div>

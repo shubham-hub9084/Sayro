@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { CheckCircle2, AlertCircle, Loader2, RefreshCcw } from "lucide-react";
+import { SparklesAnimatedIcon } from "@/components/icons/AnimatedNavIcons";
 import { commands, type PostProcessApiFormat } from "@/bindings";
 
 import { Alert } from "../../ui/Alert";
@@ -515,20 +516,28 @@ export const PostProcessingSettings: React.FC = () => {
   const customWordsCount = (getSetting("custom_words") ?? []).length;
 
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[26px] font-semibold leading-[32px] tracking-[-0.4px] text-text">
+    <div className="max-w-3xl w-full mx-auto space-y-5 pb-2">
+      <div
+        className="help-enter flex flex-col gap-0.5"
+        style={{ "--stagger": 0 } as React.CSSProperties}
+      >
+        <div
+          className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]"
+          style={{ color: "var(--guide-post)" }}
+        >
+          <SparklesAnimatedIcon className="h-3.5 w-3.5" />
+          Smart Cleanup & AI
+        </div>
+        <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
           {t("sidebar.postProcessing")}
         </h1>
-        <p className="text-[12px] leading-[17px] text-ink-2">
-          {t("settings.postProcessing.subtitle", {
-            defaultValue:
-              "Clean up transcripts automatically before pasting into your active window.",
-          })}
-        </p>
       </div>
 
-      <div data-tour-id="post-cleanup">
+      <div
+        data-tour-id="post-cleanup"
+        className="help-enter"
+        style={{ "--stagger": 1 } as React.CSSProperties}
+      >
         <SettingsGroup
           title={t("settings.postProcessing.cleanup.title", {
             defaultValue: "Cleanup & Formatting",
@@ -540,7 +549,11 @@ export const PostProcessingSettings: React.FC = () => {
         </SettingsGroup>
       </div>
 
-      <div data-tour-id="post-custom-words">
+      <div
+        data-tour-id="post-custom-words"
+        className="help-enter"
+        style={{ "--stagger": 2 } as React.CSSProperties}
+      >
         <SettingsGroup
           title={t("settings.advanced.customWords.title")}
           description={t("settings.postProcessing.customWordsCount", {
@@ -552,7 +565,11 @@ export const PostProcessingSettings: React.FC = () => {
         </SettingsGroup>
       </div>
 
-      <div data-tour-id="post-ai" className="space-y-6">
+      <div
+        data-tour-id="post-ai"
+        className="help-enter space-y-5"
+        style={{ "--stagger": 3 } as React.CSSProperties}
+      >
         <SettingsGroup
           title={t("settings.postProcessing.ai.title", {
             defaultValue: "AI Post Processing",

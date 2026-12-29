@@ -6,6 +6,8 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { Check, Loader2 } from "lucide-react";
+import { InfoAnimatedIcon } from "@/components/icons/AnimatedNavIcons";
+import { SayroVoiceOrb } from "@/components/shared/SayroVoiceOrb";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 import { useSettings } from "@/hooks/useSettings";
@@ -41,7 +43,7 @@ export const AboutSettings: React.FC = () => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("0.10.8");
+        setVersion("1.0.2");
       }
     };
 
@@ -156,7 +158,7 @@ export const AboutSettings: React.FC = () => {
     }
     if (updateStatus === "up-to-date") {
       return (
-        <span className="inline-flex items-center gap-1.5 text-moss">
+        <span className="inline-flex items-center gap-1.5 text-white">
           <Check className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{t("footer.upToDate")}</span>
         </span>
@@ -166,27 +168,45 @@ export const AboutSettings: React.FC = () => {
   };
 
   return (
-    <div data-tour-id="about-preferences" className="max-w-3xl w-full mx-auto space-y-6">
-      {/* Stitch Identity Block */}
-      <div className="rounded-[12px] bg-surface border border-line p-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <img
-            src="/icons/sayro/sayro-44.png"
-            alt="Sayro"
-            className="w-11 h-11 rounded-[12px] object-cover shrink-0"
-          />
-          <div className="flex flex-col gap-0.5">
+    <div
+      data-tour-id="about-preferences"
+      className="max-w-3xl w-full mx-auto space-y-5 pb-2"
+    >
+      <div
+        className="help-enter flex flex-col gap-0.5"
+        style={{ "--stagger": 0 } as React.CSSProperties}
+      >
+        <div
+          className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]"
+          style={{ color: "var(--guide-models)" }}
+        >
+          <InfoAnimatedIcon className="h-3.5 w-3.5" />
+          App & Updates
+        </div>
+        <h1 className="text-[24px] font-semibold leading-[28px] tracking-[-0.45px] text-text">
+          {t("sidebar.about")}
+        </h1>
+      </div>
+
+      {/* Studio Identity Hero Card */}
+      <div
+        className="help-enter help-hero rounded-2xl border border-line p-4 flex items-center justify-between gap-4"
+        style={{ "--stagger": 1 } as React.CSSProperties}
+      >
+        <div className="flex items-center gap-3.5">
+          <SayroVoiceOrb size={44} mode="subtle" />
+          <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line i18next/no-literal-string */}
-              <h1 className="text-[16px] font-semibold leading-[22px] tracking-[-0.2px] text-text">
+              <span className="text-[17px] font-semibold leading-[22px] tracking-[-0.25px] text-text">
                 Sayro
-              </h1>
+              </span>
               {/* eslint-disable-next-line i18next/no-literal-string */}
-              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-[6px] bg-surface-high border border-line text-ink-2 tabular-nums">
-                v{version || "1.0.1"}
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-secondary-container border border-logo-primary/25 text-on-secondary-container tabular-nums">
+                v{version || "1.0.2"}
               </span>
             </div>
-            <p className="text-[12px] leading-[17px] text-ink-2">
+            <p className="text-[12px] leading-[16px] text-ink-3">
               {t("settings.about.subtitle", {
                 defaultValue: "Local AI voice dictation for Windows.",
               })}
@@ -196,7 +216,7 @@ export const AboutSettings: React.FC = () => {
 
         <Button
           type="button"
-          variant="secondary"
+          variant="primary"
           size="sm"
           disabled={
             updateChecksLocked === true ||
@@ -204,30 +224,35 @@ export const AboutSettings: React.FC = () => {
             updateStatus === "downloading"
           }
           onClick={handleCheckAndUpdate}
-          className="shrink-0"
+          className="help-sheen-btn rounded-full shrink-0"
         >
           {renderUpdateButtonLabel()}
         </Button>
       </div>
 
-      <SettingsGroup title={t("settings.about.title")}>
-        <AppLanguageSelector descriptionMode="inline" grouped={true} />
-        <ThemeSelector descriptionMode="inline" grouped={true} />
-        <SettingContainer
-          title={t("settings.about.version.title")}
-          description={t("settings.about.version.description")}
-          descriptionMode="inline"
-          grouped={true}
-        >
-          {/* eslint-disable-next-line i18next/no-literal-string */}
-          <span className="text-sm font-mono">v{version || "1.0.1"}</span>
-        </SettingContainer>
+      <div
+        className="help-enter"
+        style={{ "--stagger": 2 } as React.CSSProperties}
+      >
+        <SettingsGroup title={t("settings.about.title")}>
+          <AppLanguageSelector descriptionMode="inline" grouped={true} />
+          <ThemeSelector descriptionMode="inline" grouped={true} />
+          <SettingContainer
+            title={t("settings.about.version.title")}
+            description={t("settings.about.version.description")}
+            descriptionMode="inline"
+            grouped={true}
+          >
+            {/* eslint-disable-next-line i18next/no-literal-string */}
+            <span className="text-sm font-mono">v{version || "1.0.2"}</span>
+          </SettingContainer>
 
-        <ShowWhatsNewOnUpdate descriptionMode="inline" grouped={true} />
+          <ShowWhatsNewOnUpdate descriptionMode="inline" grouped={true} />
 
-        <AppDataDirectory descriptionMode="inline" grouped={true} />
-        <LogDirectory descriptionMode="inline" grouped={true} />
-      </SettingsGroup>
+          <AppDataDirectory descriptionMode="inline" grouped={true} />
+          <LogDirectory descriptionMode="inline" grouped={true} />
+        </SettingsGroup>
+      </div>
     </div>
   );
 };

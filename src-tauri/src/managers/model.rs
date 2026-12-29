@@ -3,9 +3,9 @@ use super::model_capabilities::{
 };
 use crate::settings::{get_settings, write_settings};
 use anyhow::Result;
-use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
+use hf_hub::api::tokio::CancellationToken;
 use hf_hub::{Cache, Repo, RepoType};
-use log::{debug, error, info, warn};
+use log::{debug, info, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::{HashMap, HashSet};
@@ -13,13 +13,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
 mod download;
 
 use download::{
-    HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
+    ensure_dir_exists, is_non_empty_file, is_non_retryable_download_error, rename_with_retry,
+    HttpDownloadOutcome,
 };
 
 /// Where a model comes from and how Handy obtains it — the routing discriminant
@@ -580,147 +581,6 @@ struct FileTransfer<'a> {
     filename: &'a str,
     mirrors: Vec<crate::catalog::MirrorFile>,
     progress: ProgressTarget,
-}
-
-/// Bridges hf-hub's async download progress to Handy's `model-download-progress`
-/// event. hf-hub clones the reporter, so shared state lives behind an `Arc`.
-#[derive(Clone)]
-struct HfDownloadProgress {
-    app_handle: AppHandle,
-    target: ProgressTarget,
-    state: Arc<Mutex<HfProgressState>>,
-}
-
-/// `(downloaded, total, bytes_per_sec)` to emit.
-type HfProgressSnapshot = (u64, u64, Option<f64>);
-
-struct HfProgressState {
-    total: u64,
-    downloaded: u64,
-    /// `None` until hf-hub reports the resume offset; see [`Self::on_update`].
-    rate: Option<RateMeter>,
-    last_emit: Instant,
-    /// Every callback (even throttled-out ones) bumps this; the stall watchdog
-    /// reads it. Starts at construction so a hang before the first byte —
-    /// e.g. a wedged metadata/resolve request — also counts as a stall.
-    last_activity: Instant,
-}
-
-impl HfProgressState {
-    fn new(now: Instant) -> Self {
-        Self {
-            total: 0,
-            downloaded: 0,
-            rate: None,
-            last_emit: now,
-            last_activity: now,
-        }
-    }
-
-    fn on_init(&mut self, size: u64, now: Instant) {
-        self.total = size;
-        self.downloaded = 0;
-        self.rate = None;
-        self.last_activity = now;
-    }
-
-    fn on_update(&mut self, size: u64, now: Instant) -> Option<HfProgressSnapshot> {
-        self.last_activity = now;
-        let Some(rate) = self.rate.as_mut() else {
-            // hf-hub's first `update(start)` after `init` is the resume offset already
-            // on disk, not transfer: use it as the rate baseline and emit it at once
-            // so the bar doesn't flash 0%.
-            self.downloaded = size;
-            self.rate = Some(RateMeter::new(size));
-            self.last_emit = now;
-            return Some((self.downloaded, self.total, None));
-        };
-        self.downloaded = self.downloaded.saturating_add(size);
-        // Throttle, but always emit the final byte.
-        let done = self.total > 0 && self.downloaded >= self.total;
-        if !done && now.duration_since(self.last_emit) < PROGRESS_THROTTLE {
-            return None;
-        }
-        self.last_emit = now;
-        Some((
-            self.downloaded,
-            self.total,
-            rate.sample(self.downloaded, now),
-        ))
-    }
-
-    /// Re-emit during a lull so the rate decays instead of freezing.
-    fn on_tick(&mut self, now: Instant) -> Option<HfProgressSnapshot> {
-        let rate = self.rate.as_mut()?;
-        if now.duration_since(self.last_emit) < PROGRESS_TICK {
-            return None;
-        }
-        self.last_emit = now;
-        Some((
-            self.downloaded,
-            self.total,
-            rate.sample(self.downloaded, now),
-        ))
-    }
-}
-
-impl HfDownloadProgress {
-    fn new(app_handle: AppHandle, target: ProgressTarget) -> Self {
-        Self {
-            app_handle,
-            target,
-            state: Arc::new(Mutex::new(HfProgressState::new(Instant::now()))),
-        }
-    }
-
-    /// Instant of the most recent sign of life from the transfer.
-    fn last_activity(&self) -> Instant {
-        self.state.lock().unwrap().last_activity
-    }
-
-    /// Called periodically by the stall watchdog.
-    fn tick(&self) {
-        let snapshot = self.state.lock().unwrap().on_tick(Instant::now());
-        if let Some(snapshot) = snapshot {
-            self.emit(snapshot);
-        }
-    }
-
-    fn emit(&self, (downloaded, total, bytes_per_sec): HfProgressSnapshot) {
-        let _ = self.app_handle.emit(
-            "model-download-progress",
-            &self.target.progress(downloaded, total, bytes_per_sec),
-        );
-    }
-}
-
-impl Progress for HfDownloadProgress {
-    async fn init(&mut self, size: usize, _filename: &str) {
-        // No emit: the resume offset follows immediately (see `on_update`).
-        self.state
-            .lock()
-            .unwrap()
-            .on_init(size as u64, Instant::now());
-    }
-
-    async fn update(&mut self, size: usize) {
-        let snapshot = self
-            .state
-            .lock()
-            .unwrap()
-            .on_update(size as u64, Instant::now());
-        if let Some(snapshot) = snapshot {
-            self.emit(snapshot);
-        }
-    }
-
-    async fn finish(&mut self) {
-        let total = {
-            let st = self.state.lock().unwrap();
-            st.total.max(st.downloaded)
-        };
-        self.emit((total, total, None));
-    }
 }
 
 /// RAII guard that clears the `is_rescanning` single-flight flag on drop, so the
@@ -1335,7 +1195,7 @@ impl ModelManager {
                 let local_path = self.models_dir.join(&model.filename);
                 let partial_path = self.models_dir.join(format!("{}.partial", &model.filename));
                 model.is_downloaded = hf_cached_path(repo_id, revision, &model.filename).is_some()
-                    || local_path.exists();
+                    || is_non_empty_file(&local_path);
                 model.is_downloading = downloading_ids.contains(&model.id);
                 model.partial_size = partial_path.metadata().map(|m| m.len()).unwrap_or(0);
                 // Alternate-quant entries exist only because their file was
@@ -1353,7 +1213,7 @@ impl ModelManager {
             let model_path = self.models_dir.join(&model.filename);
             let partial_path = self.models_dir.join(format!("{}.partial", &model.filename));
 
-            model.is_downloaded = model_path.exists();
+            model.is_downloaded = is_non_empty_file(&model_path);
             model.is_downloading = downloading_ids.contains(&model.id);
 
             // Get partial file size if it exists
@@ -1832,10 +1692,10 @@ impl ModelManager {
         let model_id = model_info.id.clone();
         let filename = model_info.filename.clone();
 
-        // Already in the shared cache (possibly from another tool), or dropped
-        // into the models dir (mirror fallback / manual install)?
+        // Already in the shared cache (possibly from another tool), or saved
+        // inside Sayro's models dir (default for new installs / mirror fallback)?
         let model_present = hf_cached_path(&repo_id, &revision, &filename).is_some()
-            || self.models_dir.join(&filename).exists();
+            || is_non_empty_file(&self.models_dir.join(&filename));
         let detector = self.missing_detector_for(model_info);
         if model_present && detector.is_none() {
             self.update_download_status()?;
@@ -2013,291 +1873,145 @@ impl ModelManager {
         self.fetch_hf_file(&transfer, cancel_token).await
     }
 
-    /// Fetch one file from Hugging Face into the shared cache, retrying, then
-    /// falling back to the mirrors into the models dir. `Ok(false)` if
-    /// cancelled (partial kept for resume).
+    /// Fetch one catalog / Hugging Face model file directly into Sayro's own
+    /// `models_dir` using the resumable, SHA-256-verified HTTP downloader.
+    ///
+    /// Why direct HTTP instead of `hf-hub`:
+    /// - Writes straight to `%APPDATA%\...\models\` (or portable `Data\models\`)
+    ///   instead of `%USERPROFILE%\.cache\huggingface\hub\...`.
+    /// - Never relies on Windows symlinks (`ERROR_PRIVILEGE_NOT_HELD` / 1314).
+    /// - Verifies byte size + catalog SHA-256, calls `sync_all()`, and retries
+    ///   atomic `rename` when Windows Defender briefly locks the new file.
+    /// - Still reads existing models already stored in `~/.cache/huggingface/hub`.
+    /// - Tries Hugging Face first (respecting `HF_ENDPOINT`), then falls back to
+    ///   every mirror URL, seamlessly resuming from the same `.partial` file.
+    ///
+    /// Returns `Ok(true)` once the verified file is saved on disk, `Ok(false)`
+    /// if cancelled (keeping `.partial` for resume).
     async fn fetch_hf_file(
         &self,
         transfer: &FileTransfer<'_>,
         cancel_token: &CancellationToken,
     ) -> Result<bool> {
         let model_id = transfer.label;
-        let repo_id = transfer.repo_id.to_string();
-        let revision = transfer.revision.to_string();
+        let repo_id = transfer.repo_id;
+        let revision = transfer.revision;
         let filename = transfer.filename;
-        let cancel_token = cancel_token.clone();
 
-        info!(
-            "Downloading {} from {}@{} ({})",
-            model_id, repo_id, revision, filename
-        );
-
-        // hf-hub has no working internal retry (its retry knobs are hardcoded
-        // to zero), so a single transient fault — dropped connection, a 429
-        // from the resolve endpoint, a CDN blip — would otherwise fail the
-        // whole download. Each attempt resumes from the `.sync.part`
-        // committed-offset marker, so a retry only re-fetches what the failed
-        // attempt hadn't finished.
-        // Start moderately parallel for normal-network throughput, then stay
-        // sequential after the first failure. Eight simultaneous connections
-        // were all reset on an affected network in #1579, while one stream
-        // succeeded; four is a less aggressive fast path, and every retry uses
-        // the known-compatible request pattern.
-        const ATTEMPT_STREAMS: [usize; 4] = [4, 1, 1, 1];
-        let mut attempt: usize = 1;
-        let hf_error = loop {
-            let stream_count = ATTEMPT_STREAMS[attempt - 1];
-            info!(
-                "HF download attempt {}/{} for {} using {} concurrent stream(s)",
-                attempt,
-                ATTEMPT_STREAMS.len(),
-                model_id,
-                stream_count
-            );
-
-            // Fresh client per attempt so a wedged connection from the previous
-            // try can't poison the retry.
-            let api = ApiBuilder::from_env()
-                // Ignore cached and environment-provided credentials. A stale token
-                // can make otherwise-public downloads fail authentication.
-                .with_token(None)
-                .with_progress(false)
-                .with_max_files(stream_count)
-                .build()
-                .map_err(|e| anyhow::anyhow!("Failed to init Hugging Face API: {}", e))?;
-            let repo = api.repo(Repo::with_revision(
-                repo_id.clone(),
-                RepoType::Model,
-                revision.clone(),
-            ));
-            let progress =
-                HfDownloadProgress::new(self.app_handle.clone(), transfer.progress.clone());
-
-            // hf-hub has no internal timeouts, so a wedged connection would
-            // otherwise hang this attempt forever and neither the retry loop
-            // nor the mirror fallback would ever fire. The watchdog cancels a
-            // per-attempt child token when progress goes stale; a user cancel
-            // on the parent propagates through the same child. Each wake also
-            // re-emits progress, so the reported rate decays through a lull.
-            let attempt_token = cancel_token.child_token();
-            let watchdog = tokio::spawn({
-                let probe = progress.clone();
-                let attempt_token = attempt_token.clone();
-                async move {
-                    loop {
-                        tokio::time::sleep(PROGRESS_TICK).await;
-                        if attempt_token.is_cancelled() {
-                            break;
-                        }
-                        probe.tick();
-                        if probe.last_activity().elapsed() > DOWNLOAD_STALL_TIMEOUT {
-                            attempt_token.cancel();
-                            break;
-                        }
-                    }
-                }
-            });
-            // hf-hub only observes its token inside the chunk loop — the
-            // metadata/resolve request and cache lock run before it, so a hang
-            // there would ignore the cancel entirely. Race the whole future
-            // against the token: on cancel, grant a short grace so an attempt
-            // that IS in the chunk loop can unwind gracefully (committing the
-            // `.sync.part` resume offset), then drop the future outright,
-            // which aborts whatever request it was wedged in.
-            let mut download = std::pin::pin!(repo.download_with_progress_cancellable(
-                filename,
-                progress,
-                attempt_token.clone()
-            ));
-            let result = tokio::select! {
-                r = &mut download => r,
-                _ = attempt_token.cancelled() => {
-                    match tokio::time::timeout(Duration::from_secs(5), &mut download).await {
-                        Ok(r) => r,
-                        Err(_) => Err(hf_hub::api::tokio::ApiError::Cancelled),
-                    }
-                }
-            };
-            watchdog.abort();
-
-            match result {
-                Ok(_) => break None,
-                Err(hf_hub::api::tokio::ApiError::Cancelled) if cancel_token.is_cancelled() => {
-                    // User cancelled. hf-hub leaves the partially downloaded
-                    // `.sync.part` in the shared cache, so a later attempt resumes
-                    // instead of restarting. The guard resets is_downloading and
-                    // drops the token; `cancel_download` already emitted
-                    // `model-download-cancelled`.
-                    info!("HF download cancelled for: {}", model_id);
-                    return Ok(false);
-                }
-                Err(hf_hub::api::tokio::ApiError::Cancelled) => {
-                    let err = anyhow::anyhow!(
-                        "transfer stalled: no progress for {}s",
-                        DOWNLOAD_STALL_TIMEOUT.as_secs()
-                    );
-                    // A parallel attempt may be what wedged the network. Give
-                    // the connection pool a brief pause, then retry once using
-                    // the known-compatible single-stream path. A sequential
-                    // stall already cost DOWNLOAD_STALL_TIMEOUT, so further
-                    // retries would likely just repeat it — use the mirror.
-                    if stream_count == 1 || attempt >= ATTEMPT_STREAMS.len() {
-                        break Some(err);
-                    }
-                    let delay = Duration::from_secs(1_u64 << attempt);
-                    warn!(
-                        "HF download attempt {}/{} stalled for {} using {} concurrent stream(s); retrying with {} stream(s) in {}s",
-                        attempt,
-                        ATTEMPT_STREAMS.len(),
-                        model_id,
-                        stream_count,
-                        ATTEMPT_STREAMS[attempt],
-                        delay.as_secs()
-                    );
-                    tokio::select! {
-                        _ = tokio::time::sleep(delay) => {}
-                        _ = cancel_token.cancelled() => {
-                            info!("HF download cancelled for: {}", model_id);
-                            return Ok(false);
-                        }
-                    }
-                    attempt += 1;
-                }
-                Err(e) => {
-                    // {:?} keeps the error source chain (reset vs TLS vs timeout);
-                    // Display truncates it to "error sending request".
-                    let err = anyhow::anyhow!("{:?}", e);
-                    if attempt >= ATTEMPT_STREAMS.len() {
-                        break Some(err);
-                    }
-                    let delay = Duration::from_secs(1_u64 << attempt);
-                    warn!(
-                        "HF download attempt {}/{} failed for {} using {} concurrent stream(s): {}; retrying with {} stream(s) in {}s",
-                        attempt,
-                        ATTEMPT_STREAMS.len(),
-                        model_id,
-                        stream_count,
-                        err,
-                        ATTEMPT_STREAMS[attempt],
-                        delay.as_secs()
-                    );
-                    tokio::select! {
-                        _ = tokio::time::sleep(delay) => {}
-                        _ = cancel_token.cancelled() => {
-                            info!("HF download cancelled for: {}", model_id);
-                            return Ok(false);
-                        }
-                    }
-                    attempt += 1;
-                }
-            }
-        };
-
-        if let Some(hf_error) = hf_error {
-            // `attempt`, not the schedule length: a sequential stall breaks out early.
-            error!(
-                "HF download failed for {} after {} attempt(s): {:?}",
-                model_id, attempt, hf_error
-            );
-            let mirrors = &transfer.mirrors;
-            if mirrors.is_empty() {
-                return Err(anyhow::anyhow!(
-                    "Hugging Face download failed after {} attempt(s): {}",
-                    attempt,
-                    hf_error
-                ));
-            }
-            let mut completed = false;
-            let mut mirror_errors = Vec::new();
-            for mirror in mirrors {
-                info!("Falling back to mirror for {}: {}", model_id, mirror.url);
-                match self
-                    .download_from_mirror(
-                        &transfer.progress,
-                        filename,
-                        mirror,
-                        cancel_token.clone(),
-                    )
-                    .await
-                {
-                    Ok(true) => {
-                        completed = true;
-                        break;
-                    }
-                    Ok(false) => {
-                        info!("Mirror download cancelled for: {}", model_id);
-                        return Ok(false);
-                    }
-                    Err(e) => {
-                        warn!(
-                            "Mirror download failed for {} from {}: {:?}",
-                            model_id, mirror.url, e
-                        );
-                        mirror_errors.push(format!("{}: {}", mirror.url, e));
-                    }
-                }
-            }
-            if !completed {
-                let details = if mirror_errors.is_empty() {
-                    String::new()
-                } else {
-                    format!(" ({})", mirror_errors.join("; "))
-                };
-                return Err(anyhow::anyhow!(
-                    "Download failed from Hugging Face ({}) and {} mirror(s){}",
-                    hf_error,
-                    mirrors.len(),
-                    details
-                ));
-            }
-        }
-
-        Ok(true)
-    }
-
-    /// Direct-HTTP download of a catalog model's file from a mirror into the
-    /// models dir (HF-model resolution accepts that location too). Returns
-    /// `Ok(true)` on completion, `Ok(false)` if cancelled (partial kept).
-    async fn download_from_mirror(
-        &self,
-        progress: &ProgressTarget,
-        filename: &str,
-        mirror: &crate::catalog::MirrorFile,
-        cancel_token: CancellationToken,
-    ) -> Result<bool> {
-        fs::create_dir_all(&self.models_dir)?;
         let model_path = self.models_dir.join(filename);
-        let partial_path = self.models_dir.join(format!("{}.partial", filename));
-
-        if model_path
-            .metadata()
-            .map(|m| m.is_file() && m.len() > 0)
-            .unwrap_or(false)
-        {
+        if is_non_empty_file(&model_path) {
             return Ok(true);
         }
 
-        match self
-            .download_http_resumable(
-                progress,
-                &mirror.url,
-                &partial_path,
-                Some(mirror.size_bytes),
-                Some(&mirror.sha256),
-                &cancel_token,
-            )
-            .await?
-        {
-            HttpDownloadOutcome::Cancelled => Ok(false),
-            HttpDownloadOutcome::Completed => {
-                fs::rename(&partial_path, &model_path)?;
+        let parent_dir = model_path.parent().unwrap_or(&self.models_dir);
+        ensure_dir_exists(parent_dir)?;
+
+        let partial_path = PathBuf::from(format!("{}.partial", model_path.display()));
+        if let Some(partial_parent) = partial_path.parent() {
+            ensure_dir_exists(partial_parent)?;
+        }
+
+        // Resolve authoritative expected size & SHA-256 from catalog or mirror metadata.
+        let catalog_file = crate::catalog::file_in_catalog(filename, Some(repo_id)).map(|(_, f)| f);
+        let expected_size = catalog_file
+            .map(|f| f.size_bytes)
+            .or_else(|| transfer.mirrors.first().map(|m| m.size_bytes));
+        let expected_sha256 = transfer.mirrors.first().map(|m| m.sha256.as_str());
+
+        // Respect HF_ENDPOINT (e.g. corporate proxy or hf-mirror.com).
+        let hf_endpoint = std::env::var("HF_ENDPOINT")
+            .ok()
+            .map(|s| s.trim().trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "https://huggingface.co".to_string());
+        let encoded_rev = revision.replace('/', "%2F");
+        let hf_url = format!("{}/{}/resolve/{}/{}", hf_endpoint, repo_id, encoded_rev, filename);
+
+        let mut candidates: Vec<(String, &'static str)> = vec![(hf_url, "Hugging Face")];
+        for mirror in &transfer.mirrors {
+            candidates.push((mirror.url.clone(), "mirror"));
+        }
+
+        info!(
+            "Downloading {} directly to {} ({} source(s))",
+            model_id,
+            model_path.display(),
+            candidates.len()
+        );
+
+        let mut errors: Vec<String> = Vec::new();
+        for (url, source_label) in &candidates {
+            const MAX_ATTEMPTS: usize = 2;
+            for attempt in 1..=MAX_ATTEMPTS {
                 info!(
-                    "Mirror download of {} completed and verified ({:?})",
-                    filename, model_path
+                    "Download attempt {}/{} for {} from {} ({})",
+                    attempt, MAX_ATTEMPTS, model_id, source_label, url
                 );
-                Ok(true)
+                match self
+                    .download_http_resumable(
+                        &transfer.progress,
+                        url,
+                        &partial_path,
+                        expected_size,
+                        expected_sha256,
+                        cancel_token,
+                    )
+                    .await
+                {
+                    Ok(HttpDownloadOutcome::Cancelled) => {
+                        info!("Download cancelled for: {}", model_id);
+                        return Ok(false);
+                    }
+                    Ok(HttpDownloadOutcome::Completed) => {
+                        rename_with_retry(&partial_path, &model_path)?;
+                        if !is_non_empty_file(&model_path) {
+                            return Err(anyhow::anyhow!(
+                                "Model download finished, but '{}' could not be verified on disk.",
+                                model_path.display()
+                            ));
+                        }
+                        info!(
+                            "Model {} downloaded, verified, and saved to {}",
+                            model_id,
+                            model_path.display()
+                        );
+                        return Ok(true);
+                    }
+                    Err(e) => {
+                        let non_retryable = is_non_retryable_download_error(&e);
+                        warn!(
+                            "Download attempt {}/{} failed for {} from {}: {:#}",
+                            attempt, MAX_ATTEMPTS, model_id, source_label, e
+                        );
+                        errors.push(format!("{} (attempt {}): {}", source_label, attempt, e));
+                        // Disk full / permission errors won't be helped by trying another host.
+                        let msg_lower = e.to_string().to_ascii_lowercase();
+                        if msg_lower.contains("not enough free disk space")
+                            || msg_lower.contains("unable to create model storage folder")
+                        {
+                            return Err(e);
+                        }
+                        if non_retryable || attempt == MAX_ATTEMPTS {
+                            break;
+                        }
+                        let delay = Duration::from_secs(1_u64 << attempt);
+                        tokio::select! {
+                            _ = tokio::time::sleep(delay) => {}
+                            _ = cancel_token.cancelled() => {
+                                info!("Download cancelled for: {}", model_id);
+                                return Ok(false);
+                            }
+                        }
+                    }
+                }
             }
         }
+
+        Err(anyhow::anyhow!(
+            "Could not download {} from any source. {}",
+            model_id,
+            errors.join(" | ")
+        ))
     }
 
     pub async fn download_model(&self, model_id: &str) -> Result<()> {
@@ -2320,17 +2034,14 @@ impl ModelManager {
                 return Err(anyhow::anyhow!("No download source for model"));
             }
         };
+        ensure_dir_exists(&self.models_dir)?;
         let model_path = self.models_dir.join(&model_info.filename);
         let partial_path = self
             .models_dir
             .join(format!("{}.partial", &model_info.filename));
 
         // Don't download if complete non-empty version already exists
-        if model_path
-            .metadata()
-            .map(|m| m.is_file() && m.len() > 0)
-            .unwrap_or(false)
-        {
+        if is_non_empty_file(&model_path) {
             // Clean up any partial file that might exist
             if partial_path.exists() {
                 let _ = fs::remove_file(&partial_path);
@@ -2389,7 +2100,13 @@ impl ModelManager {
             HttpDownloadOutcome::Completed => {}
         }
 
-        fs::rename(&partial_path, &model_path)?;
+        rename_with_retry(&partial_path, &model_path)?;
+        if !is_non_empty_file(&model_path) {
+            return Err(anyhow::anyhow!(
+                "Model download finished, but '{}' could not be verified on disk.",
+                model_path.display()
+            ));
+        }
 
         // Disarm the guard — success path does its own cleanup because it
         // additionally sets is_downloaded = true.
@@ -2580,7 +2297,7 @@ impl ModelManager {
             // stale `.partial` alongside it is leftover noise, not a veto —
             // clear it rather than declaring the model missing.
             let local_path = self.models_dir.join(&model_info.filename);
-            if local_path.exists() {
+            if is_non_empty_file(&local_path) {
                 let partial_path = self
                     .models_dir
                     .join(format!("{}.partial", &model_info.filename));
@@ -2601,7 +2318,7 @@ impl ModelManager {
             .models_dir
             .join(format!("{}.partial", &model_info.filename));
 
-        if !model_path.exists() {
+        if !is_non_empty_file(&model_path) {
             self.mark_model_unavailable(model_id);
             return Err(anyhow::anyhow!(
                 "Complete model file not found: {}",
@@ -2620,7 +2337,7 @@ impl ModelManager {
         let detector = crate::catalog::LANGUAGE_DETECTOR.as_ref()?;
         hf_cached_path(&detector.repo_id, &detector.revision, &detector.filename).or_else(|| {
             let local = self.models_dir.join(&detector.filename);
-            local.is_file().then_some(local)
+            is_non_empty_file(&local).then_some(local)
         })
     }
 

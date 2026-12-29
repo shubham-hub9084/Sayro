@@ -2,17 +2,17 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
 import {
-  BookOpen,
-  Cog,
-  FlaskConical,
-  History,
-  Info,
-  Moon,
-  SlidersHorizontal,
-  Sparkles,
-  Sun,
-  Cpu,
-} from "lucide-react";
+  BookOpenAnimatedIcon,
+  CogAnimatedIcon,
+  CpuAnimatedIcon,
+  FlaskAnimatedIcon,
+  HistoryAnimatedIcon,
+  InfoAnimatedIcon,
+  MoonAnimatedIcon,
+  SlidersAnimatedIcon,
+  SparklesAnimatedIcon,
+  SunAnimatedIcon,
+} from "./icons/AnimatedNavIcons";
 import { applyTheme } from "@/lib/utils/theme";
 import { useSettings } from "../hooks/useSettings";
 import { GeneralSettings } from "./settings/general/GeneralSettings";
@@ -61,6 +61,8 @@ interface IconProps {
 interface SectionConfig {
   labelKey: string;
   icon: React.ComponentType<IconProps>;
+  accent: string;
+  accentBg: string;
   /** `null` when App renders the section itself (Debug, with its handlers). */
   component: React.ComponentType | null;
   enabled: (settings: any) => boolean;
@@ -69,49 +71,65 @@ interface SectionConfig {
 export const SECTIONS_CONFIG = {
   general: {
     labelKey: "sidebar.general",
-    icon: SlidersHorizontal,
+    icon: SlidersAnimatedIcon,
+    accent: "var(--guide-general)",
+    accentBg: "var(--guide-general-bg)",
     component: GeneralSettings,
     enabled: () => true,
   },
   history: {
     labelKey: "sidebar.history",
-    icon: History,
+    icon: HistoryAnimatedIcon,
+    accent: "var(--guide-advanced)",
+    accentBg: "var(--guide-advanced-bg)",
     component: HistorySettings,
     enabled: () => true,
   },
   models: {
     labelKey: "sidebar.models",
-    icon: Cpu,
+    icon: CpuAnimatedIcon,
+    accent: "var(--guide-models)",
+    accentBg: "var(--guide-models-bg)",
     component: ModelsSettings,
     enabled: () => true,
   },
   advanced: {
     labelKey: "sidebar.advanced",
-    icon: Cog,
+    icon: CogAnimatedIcon,
+    accent: "var(--guide-advanced)",
+    accentBg: "var(--guide-advanced-bg)",
     component: AdvancedSettings,
     enabled: () => true,
   },
   postprocessing: {
     labelKey: "sidebar.postProcessing",
-    icon: Sparkles,
+    icon: SparklesAnimatedIcon,
+    accent: "var(--guide-post)",
+    accentBg: "var(--guide-post-bg)",
     component: PostProcessingSettings,
     enabled: () => true,
   },
   debug: {
     labelKey: "sidebar.debug",
-    icon: FlaskConical,
+    icon: FlaskAnimatedIcon,
+    accent: "var(--guide-general)",
+    accentBg: "var(--guide-general-bg)",
     component: null,
     enabled: (settings) => settings?.debug_mode ?? false,
   },
   tutorials: {
     labelKey: "sidebar.tutorials",
-    icon: BookOpen,
+    icon: BookOpenAnimatedIcon,
+    accent: "var(--guide-models)",
+    accentBg: "var(--guide-models-bg)",
     component: HelpTutorialsSettings,
     enabled: () => true,
   },
   about: {
     labelKey: "sidebar.about",
-    icon: Info,
+    icon: InfoAnimatedIcon,
+    accent: "var(--guide-models)",
+    accentBg: "var(--guide-models-bg)",
     component: AboutSettings,
     enabled: () => true,
   },
@@ -128,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
-  const [version, setVersion] = useState("1.0.1");
+  const [version, setVersion] = useState("1.0.2");
   const [systemDark, setSystemDark] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -179,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Sayro
           </span>
         </div>
-        <span className="text-[11px] font-medium text-ink-3 tabular-nums">
+        <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full border border-line bg-background text-ink-3 tabular-nums">
           {version}
         </span>
       </div>
@@ -192,26 +210,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={section.id}
               type="button"
+              data-active={isActive}
               onClick={() => onSectionChange(section.id)}
-              className={`group flex gap-2.5 items-center h-9 px-2.5 w-full rounded-[10px] text-start cursor-pointer transition-colors duration-150 border focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60 ${
+              style={
                 isActive
-                  ? "bg-surface-high border-line text-text font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-                  : "border-transparent text-ink-2 hover:text-text hover:bg-surface"
+                  ? {
+                      backgroundColor: section.accentBg,
+                      color: section.accent,
+                      borderColor: "rgba(255, 255, 255, 0.06)",
+                    }
+                  : undefined
+              }
+              className={`studio-nav-pill group flex gap-2.5 items-center h-9 ps-3 pe-2.5 w-full rounded-xl text-start cursor-pointer border focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60 ${
+                isActive
+                  ? "font-semibold"
+                  : "border-transparent text-ink-2 hover:text-text hover:bg-surface-high/55"
               }`}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="studio-nav-indicator"
+                  style={{ backgroundColor: section.accent }}
+                />
+              )}
               <Icon
                 width={16}
                 height={16}
                 size={16}
-                strokeWidth={1.75}
-                className={`shrink-0 transition-colors duration-150 ${
-                  isActive
-                    ? "text-logo-primary"
-                    : "text-ink-3 group-hover:text-text"
+                strokeWidth={isActive ? 2.1 : 1.75}
+                className={`shrink-0 transition-transform duration-150 ${
+                  isActive ? "scale-[1.06]" : "text-ink-3 group-hover:text-text"
                 }`}
               />
               <span
-                className="text-[13px] leading-[18px] truncate"
+                className={`text-[13px] leading-[18px] truncate ${
+                  isActive ? "text-text" : ""
+                }`}
                 title={t(section.labelKey)}
               >
                 {t(section.labelKey)}
@@ -224,7 +259,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={toggleTheme}
-          className="w-full h-9 flex items-center justify-between px-2.5 rounded-[10px] border border-transparent text-ink-2 hover:bg-surface hover:text-text transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60"
+          className="studio-nav-pill w-full h-9 flex items-center justify-between px-2.5 rounded-xl border border-transparent text-ink-2 hover:bg-surface-high/55 hover:text-text cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary/60"
         >
           <span className="text-[13px] leading-[18px] font-normal">
             {isDark
@@ -232,9 +267,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               : t("sidebar.darkTheme", { defaultValue: "Dark Theme" })}
           </span>
           {isDark ? (
-            <Sun className="w-4 h-4 shrink-0 text-ink-3" aria-hidden="true" />
+            <SunAnimatedIcon className="w-4 h-4 shrink-0 text-ink-3" />
           ) : (
-            <Moon className="w-4 h-4 shrink-0 text-ink-3" aria-hidden="true" />
+            <MoonAnimatedIcon className="w-4 h-4 shrink-0 text-ink-3" />
           )}
         </button>
       </div>
