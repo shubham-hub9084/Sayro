@@ -28,14 +28,14 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
   }, []);
 
   return (
-    <footer className="w-full bg-surface-low border-t border-line px-5 py-2.5">
-      <div className="flex justify-between items-center text-xs text-ink-2">
-        <div className="flex items-center gap-4">
+    <footer className="w-full bg-surface-low border-t border-line px-3 sm:px-5 py-2.5">
+      <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1.5 text-xs text-ink-2 min-w-0">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <ModelSelector />
           <TranscriptionStatus onShowHistory={onShowHistory} />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Update Status */}
           <div className="flex items-center gap-1.5 text-ink-3">
             <UpdateChecker />

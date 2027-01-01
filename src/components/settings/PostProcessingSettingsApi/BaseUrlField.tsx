@@ -31,7 +31,7 @@ export const BaseUrlField: React.FC<BaseUrlFieldProps> = React.memo(
         placeholder={placeholder}
         variant="compact"
         disabled={disabled}
-        className={`flex-1 min-w-[360px] ${className}`}
+        className={`w-full sm:flex-1 sm:min-w-[240px] max-w-full ${className}`}
         title={disabledMessage}
       />
     );

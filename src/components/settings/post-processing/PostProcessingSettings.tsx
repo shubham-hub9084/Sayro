@@ -111,7 +111,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                       : t("settings.postProcessing.api.baseUrl.placeholder")
                   }
                   disabled={state.isBaseUrlUpdating}
-                  className="min-w-[380px]"
+                  className="w-full sm:min-w-[260px] max-w-full"
                 />
               </div>
             </SettingContainer>
@@ -124,8 +124,8 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             layout="horizontal"
             grouped={true}
           >
-            <div className="flex flex-col items-end gap-1.5">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col items-end gap-1.5 w-full max-w-full">
+              <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 w-full">
                 <ApiKeyField
                   value={state.apiKey}
                   onBlur={state.handleApiKeyChange}
@@ -133,7 +133,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                     "settings.postProcessing.api.apiKey.placeholder",
                   )}
                   disabled={state.isApiKeyUpdating}
-                  className="min-w-[260px]"
+                  className="w-full sm:min-w-[220px] max-w-full"
                 />
                 <Button
                   type="button"
@@ -208,7 +208,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               onSelect={state.handleModelSelect}
               onCreate={state.handleModelCreate}
               onBlur={() => {}}
-              className="flex-1 min-w-[380px]"
+              className="w-full sm:flex-1 sm:min-w-[240px] max-w-full"
             />
             <ResetButton
               onClick={state.handleRefreshModels}

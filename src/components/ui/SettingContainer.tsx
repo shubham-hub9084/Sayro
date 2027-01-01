@@ -77,13 +77,15 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   // Horizontal layout (default)
   const horizontalContainerClasses = `${
     grouped
-      ? "flex items-center justify-between gap-4 min-h-[54px] px-4 py-3 transition-colors duration-150 hover:bg-surface-high/20 first:rounded-t-2xl last:rounded-b-2xl"
-      : "studio-group-card flex items-center justify-between gap-4 min-h-[54px] px-4 py-3 rounded-2xl border border-line"
+      ? "flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2.5 min-h-[54px] px-4 py-3 transition-colors duration-150 hover:bg-surface-high/20 first:rounded-t-2xl last:rounded-b-2xl"
+      : "studio-group-card flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2.5 min-h-[54px] px-4 py-3 rounded-2xl border border-line"
   }`;
-  const titleClasses = grow ? "max-w-2/3 shrink-0" : "max-w-2/3";
+  const titleClasses = grow
+    ? "min-w-0 flex-1 sm:max-w-2/3"
+    : "min-w-0 flex-1";
   const controlClasses = grow
-    ? "relative flex min-w-0 flex-1 justify-end"
-    : "relative";
+    ? "relative flex min-w-0 w-full sm:w-auto sm:flex-1 justify-end"
+    : "relative max-w-full shrink-0";
 
   if (descriptionMode === "tooltip") {
     return (

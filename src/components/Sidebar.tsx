@@ -184,7 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .map(([id, config]) => ({ id: id as SidebarSection, ...config }));
 
   return (
-    <aside className="flex flex-col w-[196px] shrink-0 h-full bg-surface-low border-e border-line px-2.5 py-4 select-none">
+    <aside className="flex flex-col w-[168px] lg:w-[196px] shrink-0 h-full bg-surface-low border-e border-line px-2 lg:px-2.5 py-4 select-none">
       <div className="px-2 pb-3.5 mb-2.5 border-b border-line flex items-center justify-between">
         <div className="flex items-center gap-2">
           <img

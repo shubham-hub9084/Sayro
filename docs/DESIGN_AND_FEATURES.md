@@ -47,7 +47,7 @@ Unlike the main window (which follows Light/Dark/System themes), the **Floating 
 ### Typography (`src/App.css`)
 - **UI Font:** `"Inter", system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", sans-serif`
 - **Display Font:** `"Inter", ui-rounded, "SF Pro Display", system-ui, "Segoe UI Variable Display", sans-serif`
-- **CJK Subset Font:** Bundled `cjk-subset.woff2` (`Handy CJK Subset` font-face) for crisp CJK semibold rendering on Windows.
+- **CJK Subset Font:** Bundled `cjk-subset.woff2` (`Sayro CJK Subset` font-face) for crisp CJK semibold rendering on Windows.
 - **Base Root Scale:** `14.5px` font size, `22px` line height, `optimizeLegibility`, antialiased smoothing.
 - **Type Hierarchy:**
   - Screen Titles: `26px` (`--text-title`)

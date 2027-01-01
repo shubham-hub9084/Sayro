@@ -34,7 +34,7 @@ export const ApiKeyField: React.FC<ApiKeyFieldProps> = React.memo(
         placeholder={placeholder}
         variant="compact"
         disabled={disabled}
-        className={`flex-1 min-w-[320px] ${className}`}
+        className={`w-full sm:flex-1 sm:min-w-[220px] max-w-full ${className}`}
       />
     );
   },

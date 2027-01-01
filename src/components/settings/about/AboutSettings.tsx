@@ -190,7 +190,7 @@ export const AboutSettings: React.FC = () => {
 
       {/* Studio Identity Hero Card */}
       <div
-        className="help-enter help-hero rounded-2xl border border-line p-4 flex items-center justify-between gap-4"
+        className="help-enter help-hero rounded-2xl border border-line p-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4"
         style={{ "--stagger": 1 } as React.CSSProperties}
       >
         <div className="flex items-center gap-3.5">

@@ -459,7 +459,7 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
               </div>
 
               {/* Curated Theme Preset Cards */}
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              <div className="grid grid-cols-3 lg:grid-cols-6 gap-1.5">
                 {PILL_PRESET_LIST.map((p) => {
                   const active = prefs.preset === p.id;
                   return (
@@ -573,7 +573,7 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
               descriptionMode={descriptionMode}
               grouped={grouped}
             >
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 max-w-full">
                 {ACCENT_OPTIONS.map((opt) => {
                   const active = prefs.accent === opt.value;
                   return (
