@@ -297,7 +297,7 @@ async fn post_process_transcription(
     // Ask these providers to skip reasoning/thinking — post-processing rarely
     // benefits from it and it adds seconds of latency. llm_client picks the
     // field the endpoint understands and retries without it if rejected.
-    let disable_reasoning = matches!(provider.id.as_str(), "custom" | "openrouter");
+    let disable_reasoning = matches!(provider.id.as_str(), "custom" | "ollama" | "openrouter");
 
     if provider.supports_structured_output {
         debug!("Using structured outputs for provider '{}'", provider.id);
@@ -395,8 +395,10 @@ async fn post_process_transcription(
                     }
                     Err(e) => {
                         error!(
-                            "Failed to parse structured output JSON: {}. Falling back to offline transcript.",
-                            e
+                            "Failed to parse structured output JSON ({:?} at line {}, column {}). Falling back to offline transcript.",
+                            e.classify(),
+                            e.line(),
+                            e.column()
                         );
                         return PostProcessOutcome::Failed;
                     }
@@ -662,7 +664,7 @@ impl ShortcutAction for TranscribeAction {
                     // arming animation on hardware that normally starts too fast
                     // to make it visible.
                     #[cfg(debug_assertions)]
-                    if let Ok(delay_ms) = std::env::var("HANDY_DEBUG_MIC_READY_DELAY_MS")
+                    if let Ok(delay_ms) = std::env::var("SAYRO_DEBUG_MIC_READY_DELAY_MS")
                         .unwrap_or_default()
                         .parse::<u64>()
                     {

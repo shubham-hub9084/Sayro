@@ -87,7 +87,12 @@ export const usePermissions = (preview: boolean): Permissions => {
       clearInterval(pollingRef.current);
       pollingRef.current = null;
     }
+    if (micTimerRef.current) {
+      clearTimeout(micTimerRef.current);
+      micTimerRef.current = null;
+    }
   };
+  const micTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onAllGranted = useCallback(async () => {
     await Promise.all([refreshAudioDevices(), refreshOutputDevices()]);
@@ -238,7 +243,7 @@ export const usePermissions = (preview: boolean): Permissions => {
         await requestMicrophonePermission();
         // A prompt takes focus from Sayro; still in front a moment later
         // means there was none (denied before), so go back to asking.
-        setTimeout(() => {
+        micTimerRef.current = setTimeout(() => {
           if (document.hasFocus()) recheckWaiting();
         }, 1000);
       }

@@ -91,6 +91,9 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
   const pausedRef = useRef(false);
   const pinnedRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -162,7 +165,8 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1500);
     } catch (error) {
       console.error("Failed to copy logs:", error);
     }

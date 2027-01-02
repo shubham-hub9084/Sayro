@@ -526,9 +526,10 @@ pub async fn send_chat_completion_with_schema(
         let error_text = response.text().await.unwrap_or_else(|e| {
             report_reqwest_error("Failed to read reasoning rejection response", &e)
         });
+        let snippet: String = error_text.chars().take(512).collect();
         info!(
             "Endpoint rejected request with reasoning disabled (status {}): {}. Retrying without reasoning fields",
-            status, error_text
+            status, snippet
         );
 
         request_body.reasoning = ReasoningParams::default();
@@ -561,9 +562,10 @@ pub async fn send_chat_completion_with_schema(
             .text()
             .await
             .unwrap_or_else(|e| report_reqwest_error("Failed to read API error response", &e));
+        let snippet: String = error_text.chars().take(512).collect();
         return Err(format!(
             "API request failed with status {}: {}",
-            status, error_text
+            status, snippet
         ));
     }
 
@@ -633,9 +635,10 @@ async fn send_anthropic_message(
             .text()
             .await
             .unwrap_or_else(|e| report_reqwest_error("Failed to read API error response", &e));
+        let snippet: String = error_text.chars().take(512).collect();
         return Err(format!(
             "API request failed with status {}: {}",
-            status, error_text
+            status, snippet
         ));
     }
 
@@ -675,8 +678,7 @@ pub async fn fetch_models(
         .send()
         .await
         .map_err(|e| {
-            let detail = report_reqwest_error("Failed to fetch models", &e);
-            log::error!("{}", detail);
+            report_reqwest_error("Failed to fetch models", &e);
             if e.is_timeout() {
                 "The provider took too long to respond. Check your connection and try again."
                     .to_string()
@@ -717,7 +719,7 @@ pub async fn fetch_models(
         .json()
         .await
         .map_err(|e| {
-            log::error!("{}", report_reqwest_error("Failed to parse model list response", &e));
+            report_reqwest_error("Failed to parse model list response", &e);
             "Received an unexpected response from the provider.".to_string()
         })?;
 

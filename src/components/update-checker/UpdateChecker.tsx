@@ -39,10 +39,10 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
   const { settings, isLoading, updateChecksLocked } = useSettings();
   // Wait for the lock state too (null = not loaded yet), otherwise the first
-  // render could fire an update check before HANDY_DISABLE_UPDATER is known.
+  // render could fire an update check before SAYRO_DISABLE_UPDATER is known.
   const settingsLoaded =
     !isLoading && settings !== null && updateChecksLocked !== null;
-  // Forced-off by system configuration (HANDY_DISABLE_UPDATER) overrides the
+  // Forced-off by system configuration (SAYRO_DISABLE_UPDATER) overrides the
   // stored preference without persisting it, mirroring the backend's effective
   // updater state.
   const updateChecksEnabled =
@@ -53,6 +53,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   const lastCheckAtRef = useRef(0);
   const downloadedBytesRef = useRef(0);
   const contentLengthRef = useRef(0);
+  const isCheckingRef = useRef(false);
 
   useEffect(() => {
     // Wait for settings to load before doing anything
@@ -101,9 +102,10 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
   // Update checking functions
   const checkForUpdates = async () => {
-    if (!updateChecksEnabled || isChecking) return;
+    if (!updateChecksEnabled || isCheckingRef.current) return;
 
     try {
+      isCheckingRef.current = true;
       lastCheckAtRef.current = Date.now();
       setIsChecking(true);
       const update = await check();
@@ -134,6 +136,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     } catch (error) {
       console.error("Failed to check for updates:", error);
     } finally {
+      isCheckingRef.current = false;
       setIsChecking(false);
       isManualCheckRef.current = false;
     }
@@ -162,7 +165,6 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       const update = await check();
 
       if (!update) {
-        console.log("No update available during install attempt");
         return;
       }
 
@@ -234,7 +236,8 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
   const showUpdateToast =
     updateChecksEnabled &&
-    ((updateAvailable && availableVersion !== dismissedVersion) || isInstalling);
+    ((updateAvailable && availableVersion !== dismissedVersion) ||
+      isInstalling);
 
   return (
     <>

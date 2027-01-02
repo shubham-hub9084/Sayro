@@ -1,0 +1,39 @@
+[package]
+name = "sayro-recorder"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Cross-platform microphone capture crate for Sayro (adapted from MIT-licensed handy-recorder 0.1.2)."
+license = "MIT"
+build = false
+
+[features]
+test-backend = []
+
+[lib]
+name = "sayro_recorder"
+path = "src/lib.rs"
+
+[dependencies]
+dasp_sample = "0.11"
+log = "0.4"
+rtrb = "0.4.0"
+rubato = "=5.0.0"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+cpal = "=0.18.2"
+
+# Keep handy-cpal on Linux only until RustAudio/cpal#1387 (PulseAudio record-stream fix) lands upstream.
+[target.'cfg(target_os = "linux")'.dependencies]
+cpal = { version = "=0.18.2", features = ["pulseaudio"], package = "handy-cpal" }
+futures = { version = "0.3", features = ["executor"], default-features = false }
+libc = "0.2"
+pulseaudio = "0.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat"] }
+objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62", features = ["Win32_System_Registry"] }

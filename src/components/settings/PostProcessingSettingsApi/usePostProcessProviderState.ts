@@ -14,6 +14,7 @@ type PostProcessProviderState = {
   selectedProviderId: string;
   selectedProvider: PostProcessProvider | undefined;
   isCustomProvider: boolean;
+  isOllamaProvider: boolean;
   isAppleProvider: boolean;
   appleIntelligenceUnavailable: boolean;
   baseUrl: string;
@@ -49,6 +50,13 @@ const RECOMMENDED_MODELS_BY_PROVIDER: Record<string, string[]> = {
     "llama-3.3-70b-versatile",
     "openai/gpt-oss-120b",
   ],
+  gemini: [
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-1.5-flash",
+  ],
+  ollama: ["qwen2.5:3b", "llama3.2:3b", "gemma3:4b"],
   openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1-nano"],
   anthropic: ["claude-3-5-haiku-latest", "claude-haiku-4-5"],
   openrouter: ["openai/gpt-4o-mini", "meta-llama/llama-3.1-8b-instruct"],
@@ -175,7 +183,11 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         const hasBaseUrl = (provider?.base_url ?? "").trim() !== "";
         const hasApiKey = apiKey.trim() !== "";
 
-        if (provider?.id === "custom" ? hasBaseUrl : hasApiKey) {
+        if (
+          provider?.id === "custom" || provider?.id === "ollama"
+            ? hasBaseUrl
+            : hasApiKey
+        ) {
           void fetchAndEnsureModel(providerId);
         }
       }
@@ -200,12 +212,7 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         void fetchAndEnsureModel(selectedProvider.id, true);
       }
     },
-    [
-      selectedProvider,
-      baseUrl,
-      updatePostProcessBaseUrl,
-      fetchAndEnsureModel,
-    ],
+    [selectedProvider, baseUrl, updatePostProcessBaseUrl, fetchAndEnsureModel],
   );
 
   const handleApiFormatChange = useCallback(
@@ -311,14 +318,16 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   );
 
   const isCustomProvider = selectedProvider?.id === "custom";
-
-  // No automatic fetching - user must click refresh button
+  const isOllamaProvider =
+    selectedProvider?.id === "ollama" ||
+    (isCustomProvider && baseUrl.includes(":11434"));
 
   return {
     providerOptions,
     selectedProviderId,
     selectedProvider,
     isCustomProvider,
+    isOllamaProvider,
     isAppleProvider,
     appleIntelligenceUnavailable,
     baseUrl,

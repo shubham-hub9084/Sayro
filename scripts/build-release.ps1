@@ -26,7 +26,7 @@ if (-not $env:VULKAN_SDK) {
 
 # Stage MSVC C++ runtime DLLs so installers run on clean Windows machines
 # without requiring the user to pre-install VC++ 2015-2022 Redistributable.
-if (-not $env:HANDY_VC_REDIST_DIRS) {
+if (-not $env:SAYRO_VC_REDIST_DIRS) {
     $VsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     if (Test-Path $VsWhere) {
         $VsPath = & $VsWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1
@@ -42,8 +42,8 @@ if (-not $env:HANDY_VC_REDIST_DIRS) {
                         (Join-Path $LatestVer.FullName "x64\Microsoft.VC145.OpenMP")
                     ) | Where-Object { Test-Path $_ }
                     if ($Dirs.Count -gt 0) {
-                        $env:HANDY_VC_REDIST_DIRS = ($Dirs -join ";")
-                        Write-Host "Using HANDY_VC_REDIST_DIRS: $env:HANDY_VC_REDIST_DIRS"
+                        $env:SAYRO_VC_REDIST_DIRS = ($Dirs -join ";")
+                        Write-Host "Using SAYRO_VC_REDIST_DIRS: $env:SAYRO_VC_REDIST_DIRS"
                     }
                 }
             }

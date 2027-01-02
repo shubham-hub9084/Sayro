@@ -1,43 +1,62 @@
-// The Rust app compiles in a copy of @handy-computer/models' catalog.json
-// (src-tauri can't depend on node_modules: cargo-only builds never run bun
-// install). This keeps the copy identical to the version pinned in
-// package.json.
+// Validates Sayro's bundled model catalog (src-tauri/src/catalog/catalog.json),
+// which is shared directly by both the Rust backend and src/lib/models/sayroCatalog.ts.
 //
-//   bun run sync:catalog    copy the package's catalog.json into src-tauri
-//   bun run check:catalog   fail if the copy differs (CI)
-import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+//   bun run sync:catalog    validate the bundled catalog.json
+//   bun run check:catalog   fail if the bundled catalog.json is invalid (CI)
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const require = createRequire(import.meta.url);
-const source = require.resolve("@handy-computer/models/catalog.json");
 const target = fileURLToPath(
   new URL("../src-tauri/src/catalog/catalog.json", import.meta.url),
 );
-// The package's exports don't expose package.json; it sits beside the catalog.
-const { version } = JSON.parse(
-  readFileSync(join(dirname(source), "package.json"), "utf8"),
-) as { version: string };
 
-const expected = readFileSync(source);
-// Only a missing copy counts as "differs"; any other read error is rethrown
-// rather than overwriting a file that couldn't be read.
-let current: Buffer | undefined;
-try {
-  current = readFileSync(target);
-} catch (e) {
-  if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+interface BundledCatalog {
+  schema?: number;
+  models?: Array<{ id?: string }>;
+  languageDetector?: unknown;
+  methodology?: unknown;
+  results?: unknown;
 }
 
-if (current?.equals(expected)) {
-  console.log(`catalog.json matches @handy-computer/models@${version}`);
-} else if (process.argv.includes("--check")) {
+const raw = readFileSync(target, "utf8");
+const parsed = JSON.parse(raw) as BundledCatalog;
+
+if (parsed.schema !== 2) {
   console.error(
-    `src-tauri/src/catalog/catalog.json differs from @handy-computer/models@${version}; run \`bun run sync:catalog\``,
+    `src-tauri/src/catalog/catalog.json has unexpected schema ${String(parsed.schema)} (expected 2)`,
   );
   process.exit(1);
-} else {
-  writeFileSync(target, expected);
-  console.log(`catalog.json synced from @handy-computer/models@${version}`);
 }
+
+if (!Array.isArray(parsed.models) || parsed.models.length === 0) {
+  console.error(
+    "src-tauri/src/catalog/catalog.json must contain a non-empty models array",
+  );
+  process.exit(1);
+}
+
+if (
+  typeof parsed.languageDetector !== "string" ||
+  !parsed.models.some((m) => m.id === parsed.languageDetector)
+) {
+  console.error(
+    "src-tauri/src/catalog/catalog.json languageDetector must reference a valid model id",
+  );
+  process.exit(1);
+}
+
+if (!parsed.methodology || typeof parsed.methodology !== "object") {
+  console.error(
+    "src-tauri/src/catalog/catalog.json is missing methodology metadata",
+  );
+  process.exit(1);
+}
+
+if (!parsed.results || typeof parsed.results !== "object") {
+  console.error("src-tauri/src/catalog/catalog.json is missing results data");
+  process.exit(1);
+}
+
+console.log(
+  `catalog.json is valid (schema v${parsed.schema}, ${parsed.models.length} models)`,
+);

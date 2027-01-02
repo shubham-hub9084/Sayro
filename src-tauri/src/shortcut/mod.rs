@@ -4,13 +4,13 @@
 //! multiple backend implementations:
 //!
 //! - `tauri`: Uses Tauri's built-in global-shortcut plugin
-//! - `handy_keys`: Uses the handy-keys library for more control
+//! - `sayro_keys`: Uses the sayro-keys crate for more control
 //!
 //! The active implementation is determined by the `keyboard_implementation`
 //! setting and can be changed at runtime.
 
 mod handler;
-pub mod handy_keys;
+pub mod sayro_keys;
 pub mod tauri_impl;
 
 use log::{debug, error, info, warn};
@@ -29,7 +29,7 @@ use crate::settings::{
 };
 use crate::tray;
 
-// Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
+// Note: Commands are accessed via shortcut::sayro_keys:: in lib.rs
 
 /// Initialize shortcuts using the configured implementation
 pub fn init_shortcuts(app: &AppHandle) {
@@ -41,8 +41,8 @@ pub fn init_shortcuts(app: &AppHandle) {
             tauri_impl::init_shortcuts(app);
         }
         KeyboardImplementation::HandyKeys => {
-            if let Err(e) = handy_keys::init_shortcuts(app) {
-                error!("Failed to initialize handy-keys shortcuts: {}", e);
+            if let Err(e) = sayro_keys::init_shortcuts(app) {
+                error!("Failed to initialize sayro-keys shortcuts: {}", e);
                 // Fall back to Tauri implementation and persist this fallback
                 warn!("Falling back to Tauri global shortcut implementation and saving fallback to settings");
 
@@ -138,7 +138,7 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
     let settings = get_settings(app);
     match settings.keyboard_implementation {
         KeyboardImplementation::Tauri => tauri_impl::register_shortcut(app, binding),
-        KeyboardImplementation::HandyKeys => handy_keys::register_shortcut(app, binding),
+        KeyboardImplementation::HandyKeys => sayro_keys::register_shortcut(app, binding),
         KeyboardImplementation::None => Ok(()),
     }
 }
@@ -148,7 +148,7 @@ pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<
     let settings = get_settings(app);
     match settings.keyboard_implementation {
         KeyboardImplementation::Tauri => tauri_impl::unregister_shortcut(app, binding),
-        KeyboardImplementation::HandyKeys => handy_keys::unregister_shortcut(app, binding),
+        KeyboardImplementation::HandyKeys => sayro_keys::unregister_shortcut(app, binding),
         KeyboardImplementation::None => Ok(()),
     }
 }
@@ -445,7 +445,7 @@ fn validate_shortcut_for_implementation(
 ) -> Result<(), String> {
     match implementation {
         KeyboardImplementation::Tauri => tauri_impl::validate_shortcut(raw),
-        KeyboardImplementation::HandyKeys => handy_keys::validate_shortcut(raw),
+        KeyboardImplementation::HandyKeys => sayro_keys::validate_shortcut(raw),
         KeyboardImplementation::None => Ok(()),
     }
 }
@@ -478,7 +478,7 @@ fn unregister_all_shortcuts(app: &AppHandle, implementation: KeyboardImplementat
 
         let result = match implementation {
             KeyboardImplementation::Tauri => tauri_impl::unregister_shortcut(app, binding),
-            KeyboardImplementation::HandyKeys => handy_keys::unregister_shortcut(app, binding),
+            KeyboardImplementation::HandyKeys => sayro_keys::unregister_shortcut(app, binding),
             KeyboardImplementation::None => Ok(()),
         };
 
@@ -537,7 +537,7 @@ fn register_all_shortcuts_for_implementation(
         // Register with the appropriate implementation
         let result = match implementation {
             KeyboardImplementation::Tauri => tauri_impl::register_shortcut(app, binding),
-            KeyboardImplementation::HandyKeys => handy_keys::register_shortcut(app, binding),
+            KeyboardImplementation::HandyKeys => sayro_keys::register_shortcut(app, binding),
             KeyboardImplementation::None => Ok(()),
         };
 
@@ -559,11 +559,11 @@ fn register_all_shortcuts_for_implementation(
 
 /// Initialize HandyKeys if not already initialized, with rollback on failure
 fn initialize_handy_keys_with_rollback(app: &AppHandle) -> Result<bool, String> {
-    if app.try_state::<handy_keys::HandyKeysState>().is_some() {
+    if app.try_state::<sayro_keys::HandyKeysState>().is_some() {
         return Ok(false); // Already initialized, caller should continue
     }
 
-    if let Err(e) = handy_keys::init_shortcuts(app) {
+    if let Err(e) = sayro_keys::init_shortcuts(app) {
         error!("Failed to initialize HandyKeys: {}", e);
         // Rollback to Tauri
         let mut settings = settings::get_settings(app);
@@ -850,7 +850,7 @@ pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), Str
 pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     if settings::update_checks_forced_disabled() {
         return Err(
-            "Update checks are disabled by system configuration (HANDY_DISABLE_UPDATER)".into(),
+            "Update checks are disabled by system configuration (SAYRO_DISABLE_UPDATER)".into(),
         );
     }
 
@@ -1385,7 +1385,7 @@ pub async fn fetch_post_process_models(
         .unwrap_or_default();
 
     // Skip fetching if no API key for providers that typically need one
-    if api_key.trim().is_empty() && provider.id != "custom" {
+    if api_key.trim().is_empty() && provider.id != "custom" && provider.id != "ollama" {
         return Err(format!(
             "API key is required for {}. Please add an API key to list available models.",
             provider.label
@@ -1616,7 +1616,7 @@ pub async fn get_available_accelerators(
 
 #[cfg(test)]
 mod tests {
-    use handy_keys::Hotkey;
+    use sayro_keys::Hotkey;
     use tauri_plugin_global_shortcut::Shortcut;
 
     #[test]

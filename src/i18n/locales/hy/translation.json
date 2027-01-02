@@ -757,7 +757,7 @@
       "updateChecks": {
         "label": "Ստուգել թարմացումները",
         "description": "Ավտոմատ ստուգել Sayro-ի նոր տարբերակների առկայությունը",
-        "lockedDescription": "Անջատված է համակարգի կարգավորմամբ (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Անջատված է համակարգի կարգավորմամբ (SAYRO_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Նախադիտել նորույթները",

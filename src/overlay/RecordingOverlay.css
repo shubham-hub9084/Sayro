@@ -1,43 +1,45 @@
 @import "../styles/theme.css";
 
 :root {
-  --s-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
+  --s-font:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
     "Segoe UI", Roboto, sans-serif;
 
   /* Theme-aware pill-island tokens:
      - Light mode: crisp pure-white matte pill (#fafafa) + charcoal ink (#09090b)
      - Dark mode:  deep matte black pill (#09090b) + pure white ink (#ffffff)
      Follows Sayro's theme setting (`system` / `light` / `dark`) automatically. */
-  --dl-bg-surface: #fafafa;
-  --dl-ink-primary: #09090b;
-  --dl-status-success: #22c55e;
-  --dl-status-danger: #f87171;
-  --dl-status-danger-strong: #ef4444;
-  --dl-track: rgba(9, 9, 11, 0.2);
-  --dl-rim: rgba(9, 9, 11, 0.12);
-  --dl-sat-glyph-bg: rgba(9, 9, 11, 0.08);
+  --dl-bg-surface: #ffffff;
+  --dl-ink-primary: #1d1d1f;
+  --dl-status-success: #28cd41;
+  --dl-status-danger: #ff3b30;
+  --dl-status-danger-strong: #e02d24;
+  --dl-track: rgba(0, 0, 0, 0.14);
+  --dl-rim: rgba(0, 0, 0, 0.09);
+  --dl-sat-glyph-bg: rgba(0, 0, 0, 0.06);
   --ov-pill-radius: 9999px;
   --ov-open-radius: 20px;
   --ov-morph-dur: 460ms;
   --ov-pop-dur: 360ms;
   --ov-pill-opacity: 1;
-  --ov-glow-color: rgba(34, 197, 94, 0.36);
+  --ov-glow-color: rgba(40, 205, 65, 0.3);
   --ov-glow-opacity: 0;
-  --dl-focus-halo: rgb(9 9 11 / 0.12);
+  --dl-focus-halo: rgb(0 113 227 / 0.16);
   --dl-focus-ring:
     inset 0 0 0 1.5px var(--dl-ink-primary), 0 0 0 3px var(--dl-focus-halo);
 
   --s-surface: var(--dl-bg-surface);
   --s-text: var(--dl-ink-primary);
   --s-accent: var(--dl-status-success);
-  --s-accent-soft: rgba(34, 197, 94, 0.22);
-  --s-muted: rgba(9, 9, 11, 0.62);
-  --s-faint: rgba(9, 9, 11, 0.56);
-  --s-shadow: drop-shadow(0 5px 8px rgb(0 0 0 / 0.24));
+  --s-accent-soft: rgba(40, 205, 65, 0.18);
+  --s-muted: rgba(29, 29, 31, 0.62);
+  --s-faint: rgba(29, 29, 31, 0.5);
+  --s-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 0.08))
+    drop-shadow(0 10px 22px rgb(0 0 0 / 0.14));
   --s-wave-grad: linear-gradient(
     180deg,
-    #09090b 0%,
-    rgba(9, 9, 11, 0.72) 100%
+    #1d1d1f 0%,
+    rgba(29, 29, 31, 0.68) 100%
   );
 
   /* Sleeker, shorter pill geometry — sized cleanly inside src-tauri/src/overlay.rs:
@@ -61,8 +63,8 @@
 /* Explicit fallback kept in sync for check:color-fallbacks (no color-mix used). */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root {
-    --s-surface: #fafafa;
-    --s-accent-soft: rgba(34, 197, 94, 0.22);
+    --s-surface: #ffffff;
+    --s-accent-soft: rgba(40, 205, 65, 0.18);
   }
 }
 
@@ -77,8 +79,7 @@
     --dl-focus-halo: rgb(250 250 250 / 0.16);
     --s-muted: rgba(255, 255, 255, 0.72);
     --s-faint: rgba(255, 255, 255, 0.58);
-    --s-shadow:
-      drop-shadow(0 0 1px rgb(255 255 255 / 0.22))
+    --s-shadow: drop-shadow(0 0 1px rgb(255 255 255 / 0.22))
       drop-shadow(0 5px 10px rgb(0 0 0 / 0.48));
     --s-wave-grad: linear-gradient(
       180deg,
@@ -92,13 +93,13 @@
 :root[data-theme="dark"] {
   --dl-bg-surface: #09090b;
   --dl-ink-primary: #ffffff;
+  --dl-rim: rgba(255, 255, 255, 0.18);
   --dl-track: rgba(255, 255, 255, 0.24);
   --dl-sat-glyph-bg: rgba(255, 255, 255, 0.14);
   --dl-focus-halo: rgb(250 250 250 / 0.16);
   --s-muted: rgba(255, 255, 255, 0.72);
   --s-faint: rgba(255, 255, 255, 0.58);
-  --s-shadow:
-    drop-shadow(0 0 1px rgb(255 255 255 / 0.22))
+  --s-shadow: drop-shadow(0 0 1px rgb(255 255 255 / 0.22))
     drop-shadow(0 5px 10px rgb(0 0 0 / 0.48));
   --s-wave-grad: linear-gradient(
     180deg,

@@ -300,15 +300,6 @@ impl OutputLanguageEvidence {
     }
 }
 
-/// Filler tokens that are not lexical words in any language Handy's models can
-/// output, so removing them cannot corrupt text regardless of the (possibly
-/// unknown) output language. Kept deliberately conservative: anything that is a
-/// real word somewhere ("um" pt/de, "ha" es, "ah"/"eh" interjections, "mm"
-/// millimetres) belongs in the language-gated lists instead.
-const UNIVERSAL_FILLER_WORDS: &[&str] = &[
-    "uh", "uhm", "umm", "uhh", "uhhh", "ehh", "ehm", "ahm", "hmm", "hm", "mmm", "хм", "ммм",
-];
-
 /// Elongated / hesitation filler patterns that are unambiguous across languages.
 /// Intentionally excludes bare "mm" (millimetres) and language-specific words
 /// like "um" (Portuguese/German) or "ha" (Spanish).
@@ -568,20 +559,9 @@ pub fn remove_filler_words(
                     filtered = remove_filler_matches(&filtered, &pattern);
                 }
             }
-            // Unused fallback kept compatible if referenced elsewhere.
-            let _ = UNIVERSAL_FILLER_WORDS;
             filtered = remove_disfluency_repetitions(&filtered);
         }
     }
-
-    // Clean up any orphaned punctuation left behind after filler deletion.
-    filtered = ORPHAN_COMMA_PATTERN.replace_all(&filtered, ",").to_string();
-    filtered = SPACE_BEFORE_PUNCT_PATTERN
-        .replace_all(&filtered, "$1")
-        .to_string();
-    filtered = LEADING_COMMA_PATTERN
-        .replace(filtered.trim(), "")
-        .to_string();
 
     // Clean up any orphaned punctuation left behind after filler deletion.
     filtered = ORPHAN_COMMA_PATTERN.replace_all(&filtered, ",").to_string();

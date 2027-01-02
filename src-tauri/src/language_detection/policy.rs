@@ -1,5 +1,5 @@
-//! Which language a transcription runs in. Ported from `autoLanguagePolicy`
-//! in `@handy-computer/models`, plus Handy's single-language and Always rules.
+//! Which language a transcription runs in. Mirrors `autoLanguagePolicy`
+//! in `src/lib/models/sayroCatalog.ts`, plus Sayro's single-language and Always rules.
 
 use serde::Serialize;
 use specta::Type;

@@ -2,7 +2,7 @@
  * Spoken languages from the model catalog. Codes are `languageIdentity`s,
  * one spelling per language (no/nb → nb), compared and saved as is.
  */
-import { catalog, languageIdentity } from "@handy-computer/models";
+import { catalog, languageIdentity } from "../models/sayroCatalog";
 
 /** `native` is the endonym, never translated. UI names: `languageName`. */
 export interface Language {
@@ -44,11 +44,15 @@ const endonym = (code: string): string => {
     : name;
 };
 
-// How many of the catalog's speech models hear each language.
+/** Spoken languages offered in Sayro's UI: English and Hindi only. */
+const ALLOWED_SPOKEN_LANGUAGES = new Set(["en", "hi"]);
+
+// How many of the catalog's speech models hear each supported language.
 const SUPPORT = new Map<string, number>();
 for (const model of catalog.models.filter((m) => m.role === "asr"))
   for (const code of new Set(model.languages.map(languageIdentity)))
-    SUPPORT.set(code, (SUPPORT.get(code) ?? 0) + 1);
+    if (ALLOWED_SPOKEN_LANGUAGES.has(code))
+      SUPPORT.set(code, (SUPPORT.get(code) ?? 0) + 1);
 
 const byEnglishName = (a: string, b: string) =>
   languageName(a, "en").localeCompare(languageName(b, "en"));
@@ -69,9 +73,10 @@ export const getLanguage = (code: string): Language => {
   return BY_CODE.get(identity) ?? { code: identity, native: endonym(identity) };
 };
 
-/** A model's languages, deduped, in catalog order; unknown codes go last. */
+/** A model's languages offered by Sayro (English/Hindi), deduped in catalog order. */
 export const languagesOf = (codes: readonly string[]): Language[] =>
   [...new Set(codes.map(languageIdentity))]
+    .filter((code) => ALLOWED_SPOKEN_LANGUAGES.has(code))
     .sort(
       (a, b) =>
         (RANK.get(a) ?? Infinity) - (RANK.get(b) ?? Infinity) ||

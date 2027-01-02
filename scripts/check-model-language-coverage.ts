@@ -29,20 +29,13 @@ const transcriptionModels = (catalog.models as CatalogModel[]).filter(
 );
 
 for (const model of transcriptionModels) {
-  for (const modelLanguage of model.languages ?? []) {
-    const matching = LANGUAGES.filter((language) =>
-      supportsLanguage([modelLanguage], language.code),
+  const supported = LANGUAGES.filter((language) =>
+    supportsLanguage(model.languages ?? [], language.code),
+  );
+  if (supported.length === 0) {
+    failures.push(
+      `${model.name}: supports none of Sayro's languages (${LANGUAGES.map((l) => l.code).join(", ")})`,
     );
-
-    if (matching.length !== 1) {
-      const matchSummary =
-        matching.length === 0
-          ? "no frontend language"
-          : `ambiguous languages: ${matching
-              .map((language) => language.code)
-              .join(", ")}`;
-      failures.push(`${model.name}: ${modelLanguage} (${matchSummary})`);
-    }
   }
 }
 
@@ -53,5 +46,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Model language coverage: all catalog codes map to exactly one of ${LANGUAGES.length} frontend languages`,
+  `Model language coverage: all ${transcriptionModels.length} catalog ASR models support at least one of ${LANGUAGES.length} frontend languages (${LANGUAGES.map((l) => l.code).join(", ")})`,
 );

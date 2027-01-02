@@ -1,5 +1,11 @@
 import { listen } from "@tauri-apps/api/event";
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
@@ -97,6 +103,7 @@ const RecordingOverlay: React.FC = () => {
   const [noticeWidth, setNoticeWidth] = useState<number>();
   const noticeProbeRef = useRef<HTMLSpanElement>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const showSeqRef = useRef(0);
 
   const smoothedLevelsRef = useRef<number[]>(Array(WAVE_BARS).fill(0));
   const capRef = useRef<HTMLDivElement>(null);
@@ -118,6 +125,7 @@ const RecordingOverlay: React.FC = () => {
       );
 
       const unlistenShow = await listen("show-overlay", async (event) => {
+        const seq = ++showSeqRef.current;
         setPrefs(readOverlayPrefs());
         const overlayState = event.payload as OverlayState;
         clearTimeout(fadeTimerRef.current);
@@ -133,8 +141,10 @@ const RecordingOverlay: React.FC = () => {
           syncLanguageFromSettings(),
           syncThemeFromSettings(),
         ]);
+        if (seq !== showSeqRef.current) return;
         try {
           const settings = await commands.getAppSettings();
+          if (seq !== showSeqRef.current) return;
           if (settings.status === "ok") {
             setPosition(
               settings.data.overlay_position === "top" ? "top" : "bottom",
@@ -143,6 +153,7 @@ const RecordingOverlay: React.FC = () => {
         } catch {
           // Keep the previous/default placement if settings can't be read.
         }
+        if (seq !== showSeqRef.current) return;
         setState(overlayState);
         if (overlayState === "streaming") {
           setPhase("listening");
@@ -154,6 +165,7 @@ const RecordingOverlay: React.FC = () => {
       });
 
       const unlistenHide = await listen("hide-overlay", () => {
+        showSeqRef.current += 1;
         setIsVisible(false);
         setCaptureReady(false);
         clearTimeout(fadeTimerRef.current);
@@ -345,7 +357,8 @@ const RecordingOverlay: React.FC = () => {
   const isAuto = prefs.preset === "auto";
   const accentColor = PILL_ACCENT_HEX[prefs.accent];
   const glowColor = PILL_ACCENT_GLOW[prefs.accent];
-  const glowAlpha = prefs.voiceGlow && captureReady ? 0.14 + voiceLevel * 0.48 : 0;
+  const glowAlpha =
+    prefs.voiceGlow && captureReady ? 0.14 + voiceLevel * 0.48 : 0;
 
   const stageClass = [
     "ov-stage",
@@ -378,7 +391,15 @@ const RecordingOverlay: React.FC = () => {
       : {}),
   } as React.CSSProperties;
 
-  const dotBars = [levels[1], levels[2], levels[3], levels[4], levels[5], levels[6], levels[7]];
+  const dotBars = [
+    levels[1],
+    levels[2],
+    levels[3],
+    levels[4],
+    levels[5],
+    levels[6],
+    levels[7],
+  ];
 
   const midL = ((levels[1] ?? 0) + (levels[2] ?? 0)) / 2;
   const midC = ((levels[3] ?? 0) + (levels[4] ?? 0) + (levels[5] ?? 0)) / 3;
@@ -411,7 +432,13 @@ const RecordingOverlay: React.FC = () => {
       </div>
     ) : prefs.waveform === "wave" ? (
       <div className={`sribbon ${captureReady ? "ready" : "arming"}`}>
-        <svg width="50" height="18" viewBox="0 0 50 18" fill="none" aria-hidden="true">
+        <svg
+          width="50"
+          height="18"
+          viewBox="0 0 50 18"
+          fill="none"
+          aria-hidden="true"
+        >
           <path
             d={`M2 9 Q10 ${(9 - midL * 7.5).toFixed(1)} 18 9 T32 ${(9 - midC * 8).toFixed(1)} T48 9`}
             stroke="var(--dl-status-success)"
@@ -691,7 +718,9 @@ const RecordingOverlay: React.FC = () => {
               style={shownNotice ? { width: noticeWidth } : undefined}
             />
             {showSatellite && (
-              <div className={`ov-body-sat ${isVisible ? "split" : "merged"}`} />
+              <div
+                className={`ov-body-sat ${isVisible ? "split" : "merged"}`}
+              />
             )}
           </div>
         </div>

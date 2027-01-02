@@ -102,6 +102,9 @@ pub(super) struct WinTxShared {
     /// ClipboardHandling::CopyToClipboard — settle by leaving the transcript
     /// on the clipboard as plain text instead of restoring the snapshot.
     preserve_transcript: bool,
+    /// Set by the caller if `READY_TIMEOUT` expires so the worker never
+    /// publishes onto the clipboard after falling back to legacy paste.
+    aborted: std::sync::atomic::AtomicBool,
 }
 
 /// The transaction currently holding the clipboard, if any. A new
@@ -540,7 +543,7 @@ fn pump_thread(shared: Arc<WinTxShared>, ready: Sender<Result<(), String>>) {
         let hwnd = match CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             CLASS_NAME,
-            w!("HandyPasteTx"),
+            w!("SayroPasteTx"),
             WINDOW_STYLE::default(),
             0,
             0,
@@ -563,17 +566,27 @@ fn pump_thread(shared: Arc<WinTxShared>, ready: Sender<Result<(), String>>) {
             Arc::into_raw(shared.clone()) as *const _ as isize,
         );
 
+        if shared.aborted.load(std::sync::atomic::Ordering::Acquire) {
+            destroy_window_and_shared(hwnd);
+            return;
+        }
         let published = match snapshot_clipboard(hwnd, &shared) {
-            Ok(()) => match publish(hwnd) {
-                Ok(sequence) => Ok(sequence),
-                Err(e) => {
-                    // publish may have emptied the clipboard before failing;
-                    // put the snapshot back so the legacy fallback's own
-                    // snapshot captures the user's clipboard, not an empty one.
-                    restore_snapshot(&shared);
-                    Err(e)
+            Ok(()) => {
+                if shared.aborted.load(std::sync::atomic::Ordering::Acquire) {
+                    Err("reliable paste aborted after ready timeout".to_string())
+                } else {
+                    match publish(hwnd) {
+                        Ok(sequence) => Ok(sequence),
+                        Err(e) => {
+                            // publish may have emptied the clipboard before failing;
+                            // put the snapshot back so the legacy fallback's own
+                            // snapshot captures the user's clipboard, not an empty one.
+                            restore_snapshot(&shared);
+                            Err(e)
+                        }
+                    }
                 }
-            },
+            }
             Err(e) => Err(e),
         };
         let sequence = match published {
@@ -621,6 +634,7 @@ pub(super) fn run(
         auto_submit,
         auto_submit_key,
         preserve_transcript: clipboard_handling == ClipboardHandling::CopyToClipboard,
+        aborted: std::sync::atomic::AtomicBool::new(false),
     });
 
     let (ready_tx, ready_rx) = std::sync::mpsc::channel();
@@ -633,6 +647,9 @@ pub(super) fn run(
         Ok(Ok(())) => {}
         Ok(Err(e)) => return Err(e),
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            shared
+                .aborted
+                .store(true, std::sync::atomic::Ordering::Release);
             return Err(format!(
                 "reliable paste worker timed out after {READY_TIMEOUT:?} before publishing"
             ));

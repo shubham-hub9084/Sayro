@@ -1,10 +1,10 @@
 //! The bundled, offline model catalog.
 //!
-//! `catalog.json` is a verbatim copy of the `@handy-computer/models` package's
-//! catalog (the version pinned in `package.json`; `bun run check:catalog`
-//! keeps the two identical). It lists every model transcribe.cpp publishes,
+//! `catalog.json` is Sayro's bundled model catalog (shared directly by the
+//! frontend via `src/lib/models/sayroCatalog.ts`; `bun run check:catalog`
+//! validates it). It lists every model transcribe.cpp publishes,
 //! with pinned revisions, per-quant hashes and benchmark results, and marks
-//! the curated subset. It is compiled into the binary so Handy ships a
+//! the curated subset. It is compiled into the binary so Sayro ships a
 //! complete model list with zero network access.
 //!
 //! Every supported transcription model is offered for download and mirrored
@@ -39,17 +39,16 @@ const MIRRORS: &[&str] = &["https://blob.handy.computer"];
 /// previous generator until onboarding moves to the package's recommendations.
 /// `(id, rank, recommended)`: rank is the editorial sort position (lower =
 /// higher); recommended is the small badged onboarding subset.
-const HANDY_RANKING: &[(&str, u32, bool)] = &[
+const SAYRO_RANKING: &[(&str, u32, bool)] = &[
     ("parakeet-unified-en-0.6b", 1, true),
     ("nemotron-3.5-asr-streaming-0.6b", 2, true),
-    ("canary-180m-flash", 3, true),
-    ("cohere-transcribe-03-2026", 4, true),
-    ("whisper-medium", 5, true),
+    ("whisper-medium", 3, true),
+    ("Qwen3-ASR-1.7B", 4, true),
+    ("whisper-large-v3-turbo", 5, true),
     ("Voxtral-Mini-4B-Realtime-2602", 6, false),
-    ("parakeet-tdt-0.6b-v3", 7, false),
-    ("parakeet-tdt-0.6b-v2", 8, false),
-    ("Qwen3-ASR-0.6B", 9, false),
-    ("Fun-ASR-MLT-Nano-2512", 10, false),
+    ("parakeet-tdt-0.6b-v2", 7, false),
+    ("Qwen3-ASR-0.6B", 8, false),
+    ("Fun-ASR-MLT-Nano-2512", 9, false),
 ];
 
 #[derive(Deserialize)]
@@ -263,7 +262,7 @@ impl From<&CatalogModel> for ModelDescriptor {
         let default_filename = default_quant_file(&files, Some(&m.quant))
             .map(|f| f.filename.clone())
             .unwrap_or_default();
-        let ranking = HANDY_RANKING.iter().find(|(id, _, _)| *id == m.id);
+        let ranking = SAYRO_RANKING.iter().find(|(id, _, _)| *id == m.id);
         let results = ROOT.results.get(&m.id);
 
         ModelDescriptor {
@@ -557,7 +556,7 @@ mod tests {
 
     #[test]
     fn handy_ranking_names_offered_models() {
-        for (id, _, _) in HANDY_RANKING {
+        for (id, _, _) in SAYRO_RANKING {
             let model = transcription_models()
                 .find(|m| m.id == *id)
                 .unwrap_or_else(|| panic!("ranked model {id} is not in the catalog"));
@@ -565,7 +564,7 @@ mod tests {
         }
         assert_eq!(
             CATALOG.iter().filter(|d| d.recommended).count(),
-            HANDY_RANKING.iter().filter(|(_, _, r)| *r).count()
+            SAYRO_RANKING.iter().filter(|(_, _, r)| *r).count()
         );
     }
 
@@ -636,12 +635,12 @@ mod tests {
 
     #[test]
     fn generated_descriptions_read_naturally() {
-        let gigaam = transcription_models()
-            .find(|m| m.id == "gigaam-v3-ctc")
+        let parakeet = transcription_models()
+            .find(|m| m.id == "parakeet-unified-en-0.6b")
             .unwrap();
-        assert!(generated_description(gigaam).starts_with("Russian speech-to-text"));
+        assert!(generated_description(parakeet).starts_with("English speech-to-text"));
         let whisper = transcription_models()
-            .find(|m| m.id == "whisper-tiny")
+            .find(|m| m.id == "whisper-medium")
             .unwrap();
         assert!(generated_description(whisper).contains("-language speech-to-text with"));
     }

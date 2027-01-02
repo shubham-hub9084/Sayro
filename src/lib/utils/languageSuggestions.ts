@@ -1,4 +1,4 @@
-import { languageIdentity } from "@handy-computer/models";
+import { languageIdentity } from "@/lib/models/sayroCatalog";
 import type { ChineseScript } from "@/bindings";
 import { LANGUAGES } from "@/lib/constants/languages";
 
@@ -17,14 +17,20 @@ const locale = () => navigator.language || "en-US";
 
 export const isChinese = (code: string) => code === "zh" || code === "yue";
 
-/** Likely spoken languages (always with English), falling back to the browser locale. */
+/** Likely spoken languages supported by Sayro (English/Hindi), falling back to English. */
 export const suggestedLanguages = (): string[] => {
+  const allowed = new Set(LANGUAGES.map((l) => l.code));
   const guessed = system()?.languages;
-  if (guessed?.length) return guessed;
+  if (guessed?.length) {
+    const filtered = [
+      ...new Set(
+        guessed.map(languageIdentity).filter((code) => allowed.has(code)),
+      ),
+    ];
+    if (filtered.length) return filtered;
+  }
   const code = languageIdentity(locale().split("_")[0]);
-  return code !== "en" && LANGUAGES.some((l) => l.code === code)
-    ? [code, "en"]
-    : ["en"];
+  return code !== "en" && allowed.has(code) ? [code, "en"] : ["en"];
 };
 
 /** The Chinese characters Sayro writes. */

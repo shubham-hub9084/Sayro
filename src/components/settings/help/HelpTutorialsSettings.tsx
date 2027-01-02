@@ -115,8 +115,7 @@ export const HelpTutorialsSettings: React.FC = () => {
 
   const transcribeBinding =
     settings?.bindings?.transcribe?.current_binding || "ctrl+space";
-  const cancelBinding =
-    settings?.bindings?.cancel?.current_binding || "escape";
+  const cancelBinding = settings?.bindings?.cancel?.current_binding || "escape";
   const activationMode = settings?.shortcut_activation ?? "hold_or_toggle";
   const modePill =
     activationMode === "push_to_talk"
@@ -247,7 +246,9 @@ export const HelpTutorialsSettings: React.FC = () => {
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-highest/80">
           <div
             className="help-progress-fill h-full rounded-full bg-logo-primary"
-            style={{ width: `${Math.max(progressPct, status === "active" ? 6 : 0)}%` }}
+            style={{
+              width: `${Math.max(progressPct, status === "active" ? 6 : 0)}%`,
+            }}
           />
         </div>
       </div>
@@ -258,7 +259,9 @@ export const HelpTutorialsSettings: React.FC = () => {
           const style = SECTION_STYLE[sec.id];
           const Icon = style.icon;
           const isDone = completedSections.includes(sec.id);
-          const stepCount = TOUR_STEPS.filter((s) => s.section === sec.id).length;
+          const stepCount = TOUR_STEPS.filter(
+            (s) => s.section === sec.id,
+          ).length;
 
           return (
             <button
@@ -310,10 +313,7 @@ export const HelpTutorialsSettings: React.FC = () => {
                     {t("tour.help.doneBadge", { defaultValue: "Done" })}
                   </span>
                 ) : (
-                  <ArrowRight
-                    className="h-4 w-4 shrink-0 text-ink-3 transition-all duration-200 group-hover:translate-x-1"
-                    style={{ color: undefined }}
-                  />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-ink-3 transition-all duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
                 )}
               </div>
 

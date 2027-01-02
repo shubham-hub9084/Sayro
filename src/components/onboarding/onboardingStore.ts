@@ -5,6 +5,8 @@ import {
   suggestedScript,
   type ChineseScriptChoice,
 } from "@/lib/utils/languageSuggestions";
+import { LANGUAGES } from "@/lib/constants/languages";
+import { catalog, languageIdentity } from "@/lib/models/sayroCatalog";
 
 export type OnboardingStep =
   | "welcome"
@@ -92,15 +94,28 @@ const load = (): Persisted => {
       ok: (v: unknown) => boolean,
     ): Persisted[K] =>
       ok(fields[key]) ? (fields[key] as Persisted[K]) : base[key];
-    const isId = (v: unknown) => v === null || typeof v === "string";
     const isBool = (v: unknown) => typeof v === "boolean";
+    const allowedLangs = new Set(LANGUAGES.map((l) => l.code));
+    const validModelIds = new Set(
+      catalog.models.filter((m) => m.role === "asr").map((m) => m.id),
+    );
+    const isValidModelId = (v: unknown) =>
+      v === null || (typeof v === "string" && validModelIds.has(v));
+    const rawLanguages = pick("languages", isStringList);
+    const languages = [
+      ...new Set(
+        rawLanguages
+          .map(languageIdentity)
+          .filter((code) => allowedLangs.has(code)),
+      ),
+    ];
     return {
       step: pick("step", (v) => STEP_ORDER.includes(v as OnboardingStep)),
-      languages: pick("languages", isStringList),
+      languages: languages.length ? languages : base.languages,
       script: pick("script", (v) => CHINESE_SCRIPTS.some((c) => c.id === v)),
-      modelId: pick("modelId", isId),
-      extraModelId: pick("extraModelId", isId),
-      downloadId: pick("downloadId", isId),
+      modelId: pick("modelId", isValidModelId),
+      extraModelId: pick("extraModelId", isValidModelId),
+      downloadId: pick("downloadId", isValidModelId),
       welcomeBack: pick("welcomeBack", isBool),
       returnTo: pick(
         "returnTo",

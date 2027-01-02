@@ -1,7 +1,7 @@
 //! Handy-keys based keyboard shortcut implementation
 //!
 //! This module provides an alternative to Tauri's global-shortcut plugin
-//! using the handy-keys library for more control over keyboard events.
+//! using the sayro-keys crate for more control over keyboard events.
 //!
 //! ## Architecture
 //!
@@ -27,7 +27,7 @@
 //! polled from a dedicated recording thread. Events are emitted to the frontend
 //! via Tauri's event system.
 
-use handy_keys::{Hotkey, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
+use sayro_keys::{Hotkey, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
 use log::{debug, error, info};
 use serde::Serialize;
 use specta::Type;
@@ -56,7 +56,7 @@ enum ManagerCommand {
     Shutdown,
 }
 
-/// State for the handy-keys shortcut manager
+/// State for the sayro-keys shortcut manager
 pub struct HandyKeysState {
     /// Channel to send commands to the manager thread (wrapped in Mutex for Sync)
     command_sender: Mutex<Sender<ManagerCommand>>,
@@ -113,7 +113,7 @@ impl HandyKeysState {
 
     /// The main manager thread - owns the HotkeyManager and processes commands
     fn manager_thread(cmd_rx: Receiver<ManagerCommand>, app: AppHandle, manager: HotkeyManager) {
-        info!("handy-keys manager thread started");
+        info!("sayro-keys manager thread started");
 
         // Maps binding IDs to HotkeyIds and hotkey strings
         let mut binding_to_hotkey: HashMap<String, HotkeyId> = HashMap::new();
@@ -124,7 +124,7 @@ impl HandyKeysState {
             while let Some(event) = manager.try_recv() {
                 if let Some((binding_id, hotkey_string)) = hotkey_to_binding.get(&event.id) {
                     debug!(
-                        "handy-keys event: binding={}, hotkey={}, state={:?}",
+                        "sayro-keys event: binding={}, hotkey={}, state={:?}",
                         binding_id, hotkey_string, event.state
                     );
                     let is_pressed = event.state == HotkeyState::Pressed;
@@ -162,7 +162,7 @@ impl HandyKeysState {
                         let _ = response.send(result);
                     }
                     ManagerCommand::Shutdown => {
-                        info!("handy-keys manager thread shutting down");
+                        info!("sayro-keys manager thread shutting down");
                         break;
                     }
                 },
@@ -176,7 +176,7 @@ impl HandyKeysState {
             }
         }
 
-        info!("handy-keys manager thread stopped");
+        info!("sayro-keys manager thread stopped");
     }
 
     /// Register a hotkey
@@ -199,7 +199,7 @@ impl HandyKeysState {
         hotkey_to_binding.insert(id, (binding_id.to_string(), hotkey_string.to_string()));
 
         debug!(
-            "Registered handy-keys shortcut: {} -> {:?}",
+            "Registered sayro-keys shortcut: {} -> {:?}",
             binding_id, hotkey
         );
         Ok(())
@@ -217,7 +217,7 @@ impl HandyKeysState {
                 .unregister(id)
                 .map_err(|e| format!("Failed to unregister hotkey: {}", e))?;
             hotkey_to_binding.remove(&id);
-            debug!("Unregistered handy-keys shortcut: {}", binding_id);
+            debug!("Unregistered sayro-keys shortcut: {}", binding_id);
         }
         Ok(())
     }
@@ -290,7 +290,7 @@ impl HandyKeysState {
             Self::recording_loop(app_clone, recording_running);
         });
 
-        debug!("Started handy-keys recording mode");
+        debug!("Started sayro-keys recording mode");
         Ok(())
     }
 
@@ -350,7 +350,7 @@ impl HandyKeysState {
             *binding = None;
         }
 
-        debug!("Stopped handy-keys recording mode");
+        debug!("Stopped sayro-keys recording mode");
         Ok(())
     }
 }
@@ -375,29 +375,29 @@ impl Drop for HandyKeysState {
     }
 }
 
-/// Convert handy-keys Modifiers to a list of strings
-fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
+/// Convert sayro-keys Modifiers to a list of strings
+fn modifiers_to_strings(modifiers: sayro_keys::Modifiers) -> Vec<String> {
     let mut result = Vec::new();
 
-    if modifiers.contains(handy_keys::Modifiers::CTRL) {
+    if modifiers.contains(sayro_keys::Modifiers::CTRL) {
         result.push("ctrl".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::OPT) {
+    if modifiers.contains(sayro_keys::Modifiers::OPT) {
         #[cfg(target_os = "macos")]
         result.push("option".to_string());
         #[cfg(not(target_os = "macos"))]
         result.push("alt".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::SHIFT) {
+    if modifiers.contains(sayro_keys::Modifiers::SHIFT) {
         result.push("shift".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::CMD) {
+    if modifiers.contains(sayro_keys::Modifiers::CMD) {
         #[cfg(target_os = "macos")]
         result.push("command".to_string());
         #[cfg(not(target_os = "macos"))]
         result.push("super".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::FN) {
+    if modifiers.contains(sayro_keys::Modifiers::FN) {
         result.push("fn".to_string());
     }
 
@@ -417,7 +417,7 @@ pub fn validate_shortcut(raw: &str) -> Result<(), String> {
         .map_err(|e| format!("Invalid shortcut for HandyKeys: {}", e))
 }
 
-/// Initialize handy-keys shortcuts
+/// Initialize sayro-keys shortcuts
 pub fn init_shortcuts(app: &AppHandle) -> Result<(), String> {
     let state = HandyKeysState::new(app.clone())?;
 
@@ -442,14 +442,14 @@ pub fn init_shortcuts(app: &AppHandle) -> Result<(), String> {
 
         if let Err(e) = state.register(&binding) {
             error!(
-                "Failed to register handy-keys shortcut {} during init: {}",
+                "Failed to register sayro-keys shortcut {} during init: {}",
                 id, e
             );
         }
     }
 
     app.manage(state);
-    info!("handy-keys shortcuts initialized");
+    info!("sayro-keys shortcuts initialized");
     Ok(())
 }
 
@@ -475,7 +475,7 @@ pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<
 pub fn start_handy_keys_recording(app: AppHandle, binding_id: String) -> Result<(), String> {
     let settings = get_settings(&app);
     if settings.keyboard_implementation != settings::KeyboardImplementation::HandyKeys {
-        return Err("handy-keys is not the active keyboard implementation".into());
+        return Err("sayro-keys is not the active keyboard implementation".into());
     }
 
     // While Secure Input is active the tap receives no KeyDown/KeyUp, so the
@@ -509,7 +509,7 @@ pub fn start_handy_keys_recording(app: AppHandle, binding_id: String) -> Result<
 pub fn stop_handy_keys_recording(app: AppHandle) -> Result<(), String> {
     let settings = get_settings(&app);
     if settings.keyboard_implementation != settings::KeyboardImplementation::HandyKeys {
-        return Err("handy-keys is not the active keyboard implementation".into());
+        return Err("sayro-keys is not the active keyboard implementation".into());
     }
 
     let state = app

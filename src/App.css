@@ -1,9 +1,20 @@
 /* Scope class detection to src/: scanning the project root walks Rust build
    output and made the first dev CSS compile take ~16s. */
 @import "tailwindcss" source(".");
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @import "./styles/theme.css";
 @import "./styles/voice-orb.css";
 @import "./styles/help-motion.css";
+
+@keyframes transcribe-pulse {
+  0%,
+  100% {
+    color: var(--color-ink-3);
+  }
+  50% {
+    color: var(--color-text);
+  }
+}
 
 /* Register the shared color tokens (src/styles/theme.css) as Tailwind
    utilities */

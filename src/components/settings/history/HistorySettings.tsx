@@ -69,19 +69,10 @@ const PAGE_SIZE = 30;
 // Long text folds to this many lines until "Show more".
 const FOLDED_LINES = 4;
 
-// The pulse of an entry's text while it's being transcribed.
+// The pulse of an entry's text while it's being transcribed (`@keyframes transcribe-pulse` lives in App.css).
 const TRANSCRIBE_PULSE = {
   animation: "transcribe-pulse 3s ease-in-out infinite",
 };
-
-const TranscribePulseKeyframes: React.FC = () => (
-  <style>{`
-    @keyframes transcribe-pulse {
-      0%, 100% { color: var(--color-ink-3); }
-      50% { color: var(--color-text); }
-    }
-  `}</style>
-);
 
 // A dropped or picked file while its audio is read, before it's an entry.
 const FileReadRow: React.FC<{ read: FileRead }> = ({ read }) => {
@@ -96,7 +87,6 @@ const FileReadRow: React.FC<{ read: FileRead }> = ({ read }) => {
         <span className="truncate">{read.name}</span>
       </span>
       <p className="italic text-sm w-full" style={TRANSCRIBE_PULSE}>
-        <TranscribePulseKeyframes />
         {t("settings.history.readingFile")}
       </p>
     </div>
@@ -511,6 +501,9 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
   // Queued or being transcribed in the background.
   const retrying = job !== undefined;
@@ -548,7 +541,8 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
     }
 
     setShowCopied(true);
-    setTimeout(() => setShowCopied(false), 2000);
+    clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setShowCopied(false), 2000);
   };
 
   const handleDeleteEntry = async () => {
@@ -668,7 +662,6 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
                 : undefined
           }
         >
-          {retrying && <TranscribePulseKeyframes />}
           {retrying
             ? progressText
             : hasTranscription

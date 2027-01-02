@@ -648,70 +648,70 @@ const RETIRED_ONNX_MODELS: &[RetiredOnnxModel] = &[
         name: "Parakeet V3",
         disk_names: &["parakeet-tdt-0.6b-v3-int8"],
         size_mb: 456,
-        replacement_repo: "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+        replacement_repo: "handy-computer/whisper-large-v3-turbo-gguf",
     },
     RetiredOnnxModel {
         id: "moonshine-base",
         name: "Moonshine Base",
         disk_names: &["moonshine-base"],
         size_mb: 55,
-        replacement_repo: "handy-computer/moonshine-base-gguf",
+        replacement_repo: "handy-computer/parakeet-unified-en-0.6b-gguf",
     },
     RetiredOnnxModel {
         id: "moonshine-tiny-streaming-en",
         name: "Moonshine V2 Tiny",
         disk_names: &["moonshine-tiny-streaming-en"],
         size_mb: 31,
-        replacement_repo: "handy-computer/moonshine-streaming-tiny-gguf",
+        replacement_repo: "handy-computer/parakeet-tdt_ctc-110m-gguf",
     },
     RetiredOnnxModel {
         id: "moonshine-small-streaming-en",
         name: "Moonshine V2 Small",
         disk_names: &["moonshine-small-streaming-en"],
         size_mb: 99,
-        replacement_repo: "handy-computer/moonshine-streaming-small-gguf",
+        replacement_repo: "handy-computer/parakeet-unified-en-0.6b-gguf",
     },
     RetiredOnnxModel {
         id: "moonshine-medium-streaming-en",
         name: "Moonshine V2 Medium",
         disk_names: &["moonshine-medium-streaming-en"],
         size_mb: 192,
-        replacement_repo: "handy-computer/moonshine-streaming-medium-gguf",
+        replacement_repo: "handy-computer/parakeet-unified-en-0.6b-gguf",
     },
     RetiredOnnxModel {
         id: "sense-voice-int8",
         name: "SenseVoice",
         disk_names: &["sense-voice-int8"],
         size_mb: 152,
-        replacement_repo: "handy-computer/SenseVoiceSmall-gguf",
+        replacement_repo: "handy-computer/whisper-small-gguf",
     },
     RetiredOnnxModel {
         id: "gigaam-v3-e2e-ctc",
         name: "GigaAM v3",
         disk_names: &["giga-am-v3-int8", "giga-am-v3.int8.onnx"],
         size_mb: 151,
-        replacement_repo: "handy-computer/gigaam-v3-e2e-ctc-gguf",
+        replacement_repo: "handy-computer/whisper-medium-gguf",
     },
     RetiredOnnxModel {
         id: "canary-180m-flash",
         name: "Canary 180M Flash",
         disk_names: &["canary-180m-flash"],
         size_mb: 146,
-        replacement_repo: "handy-computer/canary-180m-flash-gguf",
+        replacement_repo: "handy-computer/Qwen3-ASR-0.6B-gguf",
     },
     RetiredOnnxModel {
         id: "canary-1b-v2",
         name: "Canary 1B v2",
         disk_names: &["canary-1b-v2"],
         size_mb: 691,
-        replacement_repo: "handy-computer/canary-1b-v2-gguf",
+        replacement_repo: "handy-computer/Qwen3-ASR-1.7B-gguf",
     },
     RetiredOnnxModel {
         id: "cohere-int8",
         name: "Cohere",
         disk_names: &["cohere-int8"],
         size_mb: 1708,
-        replacement_repo: "handy-computer/cohere-transcribe-03-2026-gguf",
+        replacement_repo: "handy-computer/whisper-large-v3-gguf",
     },
 ];
 
@@ -2644,7 +2644,7 @@ mod tests {
         // fail the delete, not report success while the model stays on disk.
         use std::os::unix::fs::PermissionsExt;
 
-        let desc = catalog_model("handy-computer/canary-180m-flash-gguf/");
+        let desc = catalog_model("handy-computer/parakeet-tdt-0.6b-v2-gguf/");
         let (repo_id, revision) = hf_source(desc);
         let filename = &desc.default_file().unwrap().filename;
         let caches_in = |cache: &TempDir| vec![Cache::new(cache.path().to_path_buf())];
@@ -3076,17 +3076,17 @@ mod tests {
         // HF repo ids are case-insensitive, so another tool can cache a catalog
         // repo under other casing. On a case-sensitive filesystem only that
         // casing finds the file again, so it must not take the catalog's.
-        let filename = "SenseVoiceSmall-Q8_0.gguf";
-        let folder_repo = "handy-computer/sensevoicesmall-gguf";
+        let filename = "Qwen3-ASR-0.6B-Q8_0.gguf";
+        let folder_repo = "handy-computer/qwen3-asr-0.6b-gguf";
         assert!(crate::catalog::file_in_catalog(
             filename,
-            Some("handy-computer/SenseVoiceSmall-gguf")
+            Some("handy-computer/Qwen3-ASR-0.6B-gguf")
         )
         .is_some());
 
         let cache = TempDir::new().unwrap();
         let path = add_cached_model(cache.path(), folder_repo, "main", filename);
-        write_synthetic_gguf(&path, "sensevoice", &["en", "zh"]);
+        write_synthetic_gguf(&path, "qwen3_asr", &["en", "hi"]);
 
         let mut models = HashMap::new();
         ModelManager::discover_hf_cache_models_in(cache.path(), &mut models);

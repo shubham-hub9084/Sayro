@@ -1,6 +1,6 @@
 /**
- * Grades, speeds and picks from @handy-computer/models (the same catalog as
- * src-tauri/src/catalog/catalog.json).
+ * Grades, speeds and picks from Sayro's bundled model catalog
+ * (src-tauri/src/catalog/catalog.json via ./sayroCatalog.ts).
  */
 import {
   accuracyGrade,
@@ -10,7 +10,7 @@ import {
   modelMatchesLanguage,
   type CatalogModel,
   type MachineTier,
-} from "@handy-computer/models";
+} from "./sayroCatalog";
 import type { GradeLetter } from "@/components/shared/GradeChip";
 
 export type { CatalogModel, MachineTier };

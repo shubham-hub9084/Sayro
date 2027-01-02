@@ -100,6 +100,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
       },
     );
 
+    let autoSelectTimer: ReturnType<typeof setTimeout> | undefined;
     // Auto-select model when download completes
     const downloadCompleteUnlisten = listen<string>(
       "model-download-complete",
@@ -107,7 +108,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
         const modelId = event.payload;
         // The language detector downloads like a model but isn't one.
         if (modelId === LANGUAGE_DETECTOR_ID) return;
-        setTimeout(async () => {
+        clearTimeout(autoSelectTimer);
+        autoSelectTimer = setTimeout(async () => {
           try {
             const isRecording = await commands.isRecording();
             // A file job holds the current model until it's done.
@@ -140,6 +142,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
+      clearTimeout(autoSelectTimer);
       document.removeEventListener("mousedown", handleClickOutside);
       modelStateUnlisten.then((fn) => fn());
       downloadCompleteUnlisten.then((fn) => fn());

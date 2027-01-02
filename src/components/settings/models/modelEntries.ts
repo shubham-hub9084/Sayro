@@ -14,6 +14,8 @@ import {
   toTableModel,
 } from "@/components/shared/modelTable/tableModel";
 import { suggestedLanguages } from "@/lib/utils/languageSuggestions";
+import { LANGUAGES } from "@/lib/constants/languages";
+import { languageIdentity } from "@/lib/models/sayroCatalog";
 
 /** A model on the page: the table's own shape. */
 export type Entry = TableModel;
@@ -42,7 +44,17 @@ export const useModelEntries = () => {
   const { t } = useTranslation();
   const { getSetting } = useSettings();
   const spoken = getSetting("spoken_languages");
-  const langs = spoken?.length ? spoken : suggestedLanguages();
+  const allowedLangs = useMemo(() => new Set(LANGUAGES.map((l) => l.code)), []);
+  const langs = useMemo(() => {
+    const filtered = [
+      ...new Set(
+        (spoken ?? [])
+          .map(languageIdentity)
+          .filter((code) => allowedLangs.has(code)),
+      ),
+    ];
+    return filtered.length ? filtered : suggestedLanguages();
+  }, [spoken, allowedLangs]);
   const { groups, grading } = useModelCatalog(langs);
   const infos = useModelStore((s) => s.models);
   const current = useModelStore((s) => s.currentModel);

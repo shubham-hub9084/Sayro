@@ -10,12 +10,9 @@ import {
   updateDocumentLanguage,
 } from "@/lib/utils/rtl";
 
-// Bundle English eagerly for instant first paint; lazy-load all other locales
-// on demand so both the main window and the lightweight recording overlay avoid
-// parsing and holding ~1.5 MB of unused translations in memory.
+// Bundle English eagerly for instant first paint; lazy-load Hindi on demand.
 const localeLoaders = import.meta.glob<{ default: Record<string, unknown> }>([
-  "./locales/*/translation.json",
-  "!./locales/en/translation.json",
+  "./locales/hi/translation.json",
 ]);
 
 const loaderByCode: Record<
@@ -39,7 +36,10 @@ const lazyLocaleBackend: BackendModule = {
     }
     const loader = loaderByCode[language];
     if (!loader) {
-      callback(new Error(`No translation bundle found for "${language}"`), false);
+      callback(
+        new Error(`No translation bundle found for "${language}"`),
+        false,
+      );
       return;
     }
     loader()
@@ -53,8 +53,11 @@ const lazyLocaleBackend: BackendModule = {
   },
 };
 
-// Build supported languages list from English + discovered lazy locales + metadata
-const availableLanguageCodes = ["en", ...Object.keys(loaderByCode)];
+// Offer only English and Hindi in Sayro's UI and onboarding language menus.
+const ALLOWED_UI_LANGUAGES = new Set(["en", "hi"]);
+const availableLanguageCodes = ["en", ...Object.keys(loaderByCode)].filter(
+  (code) => ALLOWED_UI_LANGUAGES.has(code),
+);
 export const SUPPORTED_LANGUAGES = availableLanguageCodes
   .map((code) => {
     const meta = LANGUAGE_METADATA[code];
